@@ -1,7 +1,7 @@
 {
   "name": "Gadscanner - سكانر المستندات",
   "short_name": "Gadscanner",
-  "description": "تطبيق مسح ضوئي احترافي للمستندات وتحويلها إلى PDF بدون علامة مائية.",
+  "description": "تطبيق مسح ضوئي احترافي للمستندات والبطاقات وتحويلها إلى PDF بدون علامة مائية.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",

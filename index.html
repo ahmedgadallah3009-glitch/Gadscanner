@@ -23,22 +23,18 @@
       overscroll-behavior: none;
     }
     .glass {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .handle {
-      touch-action: none;
-      cursor: move;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- HEADER -->
-  <header id="app-header" class="glass sticky top-0 z-30 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+  <header class="glass sticky top-0 z-30 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <img src="icon-192.png" alt="Gadscanner" class="w-9 h-9 rounded-xl border border-teal-500/40 shadow-md" />
       <div>
@@ -46,11 +42,10 @@
         <p class="text-[11px] text-teal-400 font-semibold mt-0.5">سكانر المستندات الذكي</p>
       </div>
     </div>
-    <div id="header-actions" class="flex items-center gap-2"></div>
   </header>
 
   <!-- VIEW 1: HOME / DOCUMENTS LIST -->
-  <main id="view-home" class="flex-1 flex flex-col p-4 pb-24 max-w-3xl w-full mx-auto">
+  <main id="view-home" class="flex-1 flex flex-col p-4 pb-28 max-w-3xl w-full mx-auto">
     <div class="relative mb-4">
       <input id="search-input" type="text" placeholder="ابحث في المستندات..."
         class="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl py-2.5 pr-10 pl-4 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-teal-500" />
@@ -67,131 +62,116 @@
         </svg>
       </div>
       <h2 class="text-lg font-bold text-white mb-1">لا توجد مستندات بعد</h2>
-      <p class="text-sm text-slate-400 max-w-xs">اضغط على زر التصوير بالأسفل لمسح أول مستند وتحويله إلى PDF بدون علامة مائية.</p>
+      <p class="text-sm text-slate-400 max-w-xs">صوّر كذا ورقة ورا بعض في وضع التصوير المتتابع، أو اختار وضع البطاقة.</p>
     </div>
 
-    <!-- Floating Action Button -->
-    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-20">
-      <button onclick="openCamera()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-500 active:scale-95 transition text-white font-bold px-6 py-3.5 rounded-full shadow-lg shadow-teal-900/50">
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2.5 z-20">
+      <button onclick="openCamera('batch', false)" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-500 active:scale-95 transition text-white font-bold px-5 py-3.5 rounded-full shadow-lg shadow-teal-900/50 whitespace-nowrap">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
           <circle cx="12" cy="13" r="3"/>
         </svg>
-        تصوير جديد
+        تصوير متتابع
       </button>
-      <label class="cursor-pointer flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-400 shadow-lg active:scale-95 transition" title="استيراد صورة">
+      <button onclick="openCamera('id', false)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-teal-500/40 active:scale-95 transition text-teal-300 font-bold px-4 py-3.5 rounded-full shadow-lg whitespace-nowrap">
+        بطاقة
+      </button>
+      <label class="cursor-pointer flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-400 shadow-lg active:scale-95 transition shrink-0" title="استيراد صور متعددة">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
         </svg>
-        <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+        <input id="file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
       </label>
     </div>
   </main>
 
-  <!-- VIEW 2: CAMERA -->
+  <!-- VIEW 2: CAMERA (BATCH & ID CARD) -->
   <section id="view-camera" class="hidden fixed inset-0 z-40 bg-black flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 bg-black/70">
+    <div class="flex items-center justify-between px-4 py-3 bg-black/80">
       <button onclick="closeCamera()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800/80">إلغاء</button>
-      <span class="text-sm font-bold text-teal-400">وجّه الكاميرا نحو المستند</span>
+      <span id="camera-hint" class="text-sm font-bold text-teal-400">صوّر عدة ورقات متتالية</span>
       <button onclick="switchCamera()" class="text-white p-2 rounded-lg bg-slate-800/80" title="تبديل الكاميرا">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
         </svg>
       </button>
     </div>
+
+    <div class="flex items-center justify-center gap-2 py-2 bg-black/80 border-b border-slate-800/80">
+      <button id="mode-batch" onclick="setCameraMode('batch')" class="px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white">مستند (متتابع)</button>
+      <button id="mode-id" onclick="setCameraMode('id')" class="px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">بطاقة (وش وضهر)</button>
+    </div>
+
     <div class="flex-1 relative overflow-hidden flex items-center justify-center">
       <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
-      <div class="absolute inset-8 border-2 border-teal-400/50 rounded-2xl pointer-events-none"></div>
+      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/60 rounded-2xl pointer-events-none transition-all"></div>
+      <div id="flash-effect" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
     </div>
-    <div class="bg-black/80 py-6 flex items-center justify-center gap-8">
-      <label class="cursor-pointer w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-white">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-        </svg>
-        <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event); closeCamera();" />
-      </label>
-      <button onclick="capturePhoto()" class="w-16 h-16 rounded-full border-4 border-white bg-teal-500 active:scale-90 transition shadow-lg"></button>
-      <div class="w-12"></div>
-    </div>
-  </section>
 
-  <!-- VIEW 3: 4-POINT PERSPECTIVE CROP -->
-  <section id="view-crop" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-      <button onclick="showView('home')" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
-      <span class="text-sm font-bold text-white">تحديد حواف المستند</span>
-      <button onclick="applyCrop()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">التالي</button>
-    </div>
-    <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
-      <canvas id="crop-canvas" class="max-w-full max-h-full block"></canvas>
-      <svg id="crop-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
-    </div>
-    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around">
-      <button onclick="rotateSourceImage(-90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-        تدوير يسار
-      </button>
-      <button onclick="selectFullCrop()" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-        الصورة كاملة
-      </button>
-      <button onclick="rotateSourceImage(90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
-        تدوير يمين
-      </button>
-    </div>
-  </section>
+    <div class="bg-black/90 pt-3 pb-6 px-4 flex flex-col gap-3">
+      <div id="batch-strip" class="hidden flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
 
-  <!-- VIEW 4: FILTER & ENHANCE -->
-  <section id="view-filter" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-      <button onclick="showView('crop')" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">رجوع</button>
-      <span class="text-sm font-bold text-white">تحسين الصورة</span>
-      <button onclick="saveCurrentPage()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">حفظ</button>
-    </div>
-    <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
-      <canvas id="filter-canvas" class="max-w-full max-h-full rounded-lg shadow-2xl bg-white"></canvas>
-    </div>
-    <div class="bg-slate-900 border-t border-slate-800 p-3 space-y-3">
-      <div class="flex items-center gap-3 overflow-x-auto hide-scrollbar pb-1" id="filter-buttons"></div>
-      <div class="grid grid-cols-2 gap-4 px-1">
-        <label class="flex flex-col text-xs text-slate-300 gap-1">
-          <span>السطوع: <strong id="val-brightness">0</strong></span>
-          <input id="slider-brightness" type="range" min="-80" max="80" value="0" class="accent-teal-500" oninput="renderFiltered()" />
+      <div class="flex items-center justify-between px-2">
+        <label class="cursor-pointer w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-white shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleBatchGallery(event)" />
         </label>
-        <label class="flex flex-col text-xs text-slate-300 gap-1">
-          <span>التباين: <strong id="val-contrast">0</strong></span>
-          <input id="slider-contrast" type="range" min="-50" max="100" value="0" class="accent-teal-500" oninput="renderFiltered()" />
-        </label>
+
+        <button onclick="capturePhoto()" class="w-16 h-16 rounded-full border-4 border-white bg-teal-500 active:scale-90 transition shadow-lg shrink-0"></button>
+
+        <button id="btn-finish-batch" onclick="finishBatchCapture()" class="min-w-[76px] px-3 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold opacity-40 pointer-events-none transition">
+          تم (0)
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- VIEW 5: DOCUMENT VIEWER -->
+  <!-- VIEW 3: BATCH REVIEW & FILTER ALL -->
+  <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+      <button onclick="cancelBatch()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
+      <span id="batch-title" class="text-sm font-bold text-white">مراجعة الصور (0)</span>
+      <button onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">حفظ الكل</button>
+    </div>
+
+    <div id="batch-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
+
+    <div class="bg-slate-900 border-t border-slate-800 p-3 space-y-2.5">
+      <p class="text-[11px] text-slate-400 font-semibold px-1">تطبيق فلتر على كل الصور دفعة واحدة:</p>
+      <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1" id="batch-filter-buttons"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: DOCUMENT VIEWER -->
   <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-950 flex flex-col">
     <div class="glass border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
-      <button onclick="closeDocument()" class="text-slate-200 p-2 rounded-lg bg-slate-800">
+      <button onclick="showView('home')" class="text-slate-200 p-2 rounded-lg bg-slate-800">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
       <input id="doc-title-input" class="flex-1 bg-transparent text-white font-bold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
       <button onclick="exportCurrentDocPDF()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-        <span>PDF</span>
+        <span>تصدير PDF</span>
       </button>
     </div>
     <div id="doc-pages" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
-    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around">
-      <button onclick="openCamera(true)" class="flex items-center gap-1.5 bg-teal-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl">
-        <span>+ إضافة صفحة</span>
+    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around gap-2">
+      <button onclick="openCamera('batch', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">
+        + تصوير صفحات
       </button>
-      <label class="cursor-pointer flex items-center gap-1.5 bg-slate-800 text-slate-200 font-bold text-sm px-4 py-2.5 rounded-xl">
-        <span>استيراد</span>
-        <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event, true)" />
+      <button onclick="openCamera('id', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 border border-teal-500/40 text-teal-300 font-bold text-xs py-3 rounded-xl">
+        + بطاقة
+      </button>
+      <label class="cursor-pointer flex-1 flex items-center justify-center gap-1.5 bg-slate-800 text-slate-200 font-bold text-xs py-3 rounded-xl">
+        استيراد صور
+        <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, true)" />
       </label>
     </div>
   </section>
 
   <script>
-    // Register Service Worker for PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -202,14 +182,14 @@
     let docs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentDocId = null;
     let addingToCurrentDoc = false;
+
     let stream = null;
     let facingMode = 'environment';
+    let cameraMode = 'batch';
 
-    let sourceImage = null; // Image object
-    let cropPoints = []; // 4 points in normalized [0..1]
-    let draggingIndex = -1;
-    let warpedCanvas = document.createElement('canvas');
-    let activeFilter = 'magic';
+    let rawBatch = [];
+    let processedBatch = [];
+    let batchFilter = 'magic';
 
     const FILTERS = [
       { id: 'original', name: 'أصلي' },
@@ -224,12 +204,12 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
       } catch (e) {
-        alert('مساحة التخزين المحلية ممتلئة! يرجى تصدير المستندات القديمة إلى PDF ثم حذفها.');
+        alert('مساحة التخزين المحلية ممتلئة! صدّر المستندات القديمة إلى PDF ثم احذفها.');
       }
     }
 
     function showView(view) {
-      ['view-home', 'view-camera', 'view-crop', 'view-filter', 'view-doc'].forEach(id => {
+      ['view-home', 'view-camera', 'view-batch', 'view-doc'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById('view-' + view).classList.remove('hidden');
@@ -277,225 +257,292 @@
       renderHome();
     }
 
-    // Camera
-    async function openCamera(addToDoc = false) {
+    function setCameraMode(mode) {
+      cameraMode = mode;
+      const btnBatch = document.getElementById('mode-batch');
+      const btnId = document.getElementById('mode-id');
+      const frame = document.getElementById('camera-frame');
+      if (mode === 'batch') {
+        btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
+        btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
+        frame.className = 'absolute inset-8 border-2 border-teal-400/60 rounded-2xl pointer-events-none transition-all';
+      } else {
+        btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
+        btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
+        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.6/1] border-2 border-amber-400/80 rounded-2xl pointer-events-none transition-all';
+      }
+      updateCameraHint();
+    }
+
+    function updateCameraHint() {
+      const hint = document.getElementById('camera-hint');
+      const strip = document.getElementById('batch-strip');
+      const finishBtn = document.getElementById('btn-finish-batch');
+      if (cameraMode === 'id') {
+        hint.textContent = rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة';
+      } else {
+        hint.textContent = rawBatch.length === 0 ? 'صوّر عدة ورقات متتالية' : `تم التقاط ${rawBatch.length} صورة — كمّل أو اضغط تم`;
+      }
+
+      finishBtn.textContent = `تم (${rawBatch.length})`;
+      if (rawBatch.length > 0) {
+        finishBtn.classList.remove('opacity-40', 'pointer-events-none');
+        strip.classList.remove('hidden');
+        strip.innerHTML = rawBatch.map((src, i) => `
+          <div class="relative shrink-0 w-12 h-16 rounded-lg overflow-hidden border border-teal-400/70">
+            <img src="${src}" class="w-full h-full object-cover" />
+            <span class="absolute top-0 right-0 bg-teal-600 text-white text-[9px] font-bold px-1 rounded-bl">${i + 1}</span>
+            <button onclick="removeRawShot(${i})" class="absolute bottom-0 left-0 right-0 bg-black/70 text-rose-400 text-[9px] font-bold">حذف</button>
+          </div>
+        `).join('');
+      } else {
+        finishBtn.classList.add('opacity-40', 'pointer-events-none');
+        strip.classList.add('hidden');
+        strip.innerHTML = '';
+      }
+    }
+
+    function removeRawShot(idx) {
+      rawBatch.splice(idx, 1);
+      updateCameraHint();
+    }
+
+    async function openCamera(mode = 'batch', addToDoc = false) {
       addingToCurrentDoc = addToDoc;
+      rawBatch = [];
+      setCameraMode(mode);
       showView('camera');
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } } });
         document.getElementById('camera-video').srcObject = stream;
       } catch (e) {
-        alert('تعذر فتح الكاميرا. تأكد من إعطاء الصلاحية أو استخدم زر استيراد صورة.');
+        alert('تعذر فتح الكاميرا. تأكد من إعطاء الصلاحية أو استخدم زر استيراد صور.');
         closeCamera();
       }
     }
 
     function switchCamera() {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      openCamera(addingToCurrentDoc);
+      stopStream();
+      openCamera(cameraMode, addingToCurrentDoc);
+    }
+
+    function stopStream() {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     }
 
     function closeCamera() {
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      stopStream();
+      rawBatch = [];
       showView(addingToCurrentDoc && currentDocId ? 'doc' : 'home');
     }
 
     function capturePhoto() {
       const video = document.getElementById('camera-video');
+      if (!video.videoWidth) return;
+      const flash = document.getElementById('flash-effect');
+      flash.classList.remove('hidden');
+      setTimeout(() => flash.classList.add('hidden'), 120);
+
       const c = document.createElement('canvas');
-      c.width = video.videoWidth;
-      c.height = video.videoHeight;
-      c.getContext('2d').drawImage(video, 0, 0);
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-      loadImageToCrop(c.toDataURL('image/jpeg', 0.92));
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      c.width = Math.round(video.videoWidth * scale);
+      c.height = Math.round(video.videoHeight * scale);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      rawBatch.push(c.toDataURL('image/jpeg', 0.85));
+      updateCameraHint();
+
+      if (cameraMode === 'id' && rawBatch.length >= 2) {
+        finishBatchCapture();
+      }
     }
 
-    function handleFileUpload(event, addToDoc = false) {
-      const file = event.target.files[0];
-      if (!file) return;
-      addingToCurrentDoc = addToDoc;
-      const reader = new FileReader();
-      reader.onload = e => loadImageToCrop(e.target.result);
-      reader.readAsDataURL(file);
+    function handleBatchGallery(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      let loaded = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          rawBatch.push(e.target.result);
+          loaded++;
+          if (loaded === files.length) {
+            updateCameraHint();
+            if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
       event.target.value = '';
     }
 
-    // Crop logic
-    function loadImageToCrop(dataUrl) {
-      const img = new Image();
-      img.onload = () => {
-        sourceImage = img;
-        cropPoints = [
-          { x: 0.08, y: 0.08 },
-          { x: 0.92, y: 0.08 },
-          { x: 0.92, y: 0.92 },
-          { x: 0.08, y: 0.92 }
-        ];
-        showView('crop');
-        setTimeout(drawCropView, 50);
-      };
-      img.src = dataUrl;
+    function handleFileUpload(event, addToDoc = false) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      addingToCurrentDoc = addToDoc;
+      cameraMode = 'batch';
+      rawBatch = [];
+      let loaded = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          rawBatch.push(e.target.result);
+          loaded++;
+          if (loaded === files.length) openBatchReview();
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
     }
 
-    function selectFullCrop() {
-      cropPoints = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }];
-      drawCropView();
-    }
-
-    function rotateSourceImage(deg) {
-      const c = document.createElement('canvas');
-      const ctx = c.getContext('2d');
-      c.width = sourceImage.height;
-      c.height = sourceImage.width;
-      ctx.translate(c.width / 2, c.height / 2);
-      ctx.rotate(deg * Math.PI / 180);
-      ctx.drawImage(sourceImage, -sourceImage.width / 2, -sourceImage.height / 2);
-      loadImageToCrop(c.toDataURL('image/jpeg', 0.92));
-    }
-
-    function drawCropView() {
-      const canvas = document.getElementById('crop-canvas');
-      const overlay = document.getElementById('crop-overlay');
-      const container = document.getElementById('crop-container');
-      const cw = container.clientWidth - 32;
-      const ch = container.clientHeight - 32;
-      const scale = Math.min(cw / sourceImage.width, ch / sourceImage.height);
-      const w = Math.round(sourceImage.width * scale);
-      const h = Math.round(sourceImage.height * scale);
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext('2d').drawImage(sourceImage, 0, 0, w, h);
-
-      const rect = canvas.getBoundingClientRect();
-      const cRect = container.getBoundingClientRect();
-      const ox = rect.left - cRect.left;
-      const oy = rect.top - cRect.top;
-
-      const pts = cropPoints.map(p => ({ x: ox + p.x * w, y: oy + p.y * h }));
-      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
-      overlay.innerHTML = `
-        <polygon points="${poly}" fill="rgba(20,184,166,0.18)" stroke="#14b8a6" stroke-width="2.5" />
-        ${pts.map((p, i) => `<circle data-i="${i}" cx="${p.x}" cy="${p.y}" r="14" fill="#14b8a6" stroke="#ffffff" stroke-width="3" class="handle pointer-events-auto" />`).join('')}
-      `;
-    }
-
-    const cropContainer = document.getElementById('crop-container');
-    function getPointerPos(e) {
-      const t = e.touches ? e.touches[0] : e;
-      const canvas = document.getElementById('crop-canvas');
-      const r = canvas.getBoundingClientRect();
-      return {
-        x: Math.max(0, Math.min(1, (t.clientX - r.left) / r.width)),
-        y: Math.max(0, Math.min(1, (t.clientY - r.top) / r.height))
-      };
-    }
-    cropContainer.addEventListener('pointerdown', e => {
-      if (e.target.dataset.i !== undefined) {
-        draggingIndex = parseInt(e.target.dataset.i, 10);
+    async function finishBatchCapture() {
+      if (!rawBatch.length) return;
+      stopStream();
+      if (cameraMode === 'id' && rawBatch.length >= 2) {
+        const merged = await mergeIdCardA4(rawBatch[0], rawBatch[1]);
+        rawBatch = [merged];
       }
-    });
-    window.addEventListener('pointermove', e => {
-      if (draggingIndex === -1) return;
-      cropPoints[draggingIndex] = getPointerPos(e);
-      drawCropView();
-    });
-    window.addEventListener('pointerup', () => draggingIndex = -1);
-
-    function applyCrop() {
-      // Simplified perspective-aware crop to bounding quad
-      const xs = cropPoints.map(p => p.x * sourceImage.width);
-      const ys = cropPoints.map(p => p.y * sourceImage.height);
-      const minX = Math.max(0, Math.min(...xs));
-      const minY = Math.max(0, Math.min(...ys));
-      const maxX = Math.min(sourceImage.width, Math.max(...xs));
-      const maxY = Math.min(sourceImage.height, Math.max(...ys));
-      const w = Math.max(100, Math.round(maxX - minX));
-      const h = Math.max(100, Math.round(maxY - minY));
-
-      const maxDim = 1400;
-      const scale = Math.min(1, maxDim / Math.max(w, h));
-      warpedCanvas.width = Math.round(w * scale);
-      warpedCanvas.height = Math.round(h * scale);
-      warpedCanvas.getContext('2d').drawImage(sourceImage, minX, minY, w, h, 0, 0, warpedCanvas.width, warpedCanvas.height);
-
-      buildFilterButtons();
-      showView('filter');
-      renderFiltered();
+      openBatchReview();
     }
 
-    function buildFilterButtons() {
-      const wrap = document.getElementById('filter-buttons');
+    function mergeIdCardA4(frontUrl, backUrl) {
+      return new Promise(resolve => {
+        const img1 = new Image();
+        const img2 = new Image();
+        let count = 0;
+        const done = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1240;
+          canvas.height = 1754;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const targetW = 900;
+          const h1 = Math.round((img1.height / img1.width) * targetW);
+          const h2 = Math.round((img2.height / img2.width) * targetW);
+          const x = Math.round((canvas.width - targetW) / 2);
+
+          ctx.drawImage(img1, x, 180, targetW, Math.min(h1, 600));
+          ctx.drawImage(img2, x, 920, targetW, Math.min(h2, 600));
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img1.onload = () => { if (++count === 2) done(); };
+        img2.onload = () => { if (++count === 2) done(); };
+        img1.src = frontUrl;
+        img2.src = backUrl;
+      });
+    }
+
+    function openBatchReview() {
+      batchFilter = 'magic';
+      showView('batch');
+      buildBatchFilterButtons();
+      applyBatchFilterAll();
+    }
+
+    function cancelBatch() {
+      rawBatch = [];
+      processedBatch = [];
+      showView(addingToCurrentDoc && currentDocId ? 'doc' : 'home');
+    }
+
+    function buildBatchFilterButtons() {
+      const wrap = document.getElementById('batch-filter-buttons');
       wrap.innerHTML = '';
       FILTERS.forEach(f => {
         const b = document.createElement('button');
-        b.className = `px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${activeFilter === f.id ? 'bg-teal-600 text-white border-teal-400' : 'bg-slate-800 text-slate-300 border-slate-700'}`;
+        b.className = `px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${batchFilter === f.id ? 'bg-teal-600 text-white border-teal-400' : 'bg-slate-800 text-slate-300 border-slate-700'}`;
         b.textContent = f.name;
-        b.onclick = () => { activeFilter = f.id; buildFilterButtons(); renderFiltered(); };
+        b.onclick = () => { batchFilter = f.id; buildBatchFilterButtons(); applyBatchFilterAll(); };
         wrap.appendChild(b);
       });
     }
 
-    function renderFiltered() {
-      const canvas = document.getElementById('filter-canvas');
-      canvas.width = warpedCanvas.width;
-      canvas.height = warpedCanvas.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(warpedCanvas, 0, 0);
-
-      const brightness = parseInt(document.getElementById('slider-brightness').value, 10);
-      const contrast = parseInt(document.getElementById('slider-contrast').value, 10);
-      document.getElementById('val-brightness').textContent = brightness;
-      document.getElementById('val-contrast').textContent = contrast;
-
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const d = imgData.data;
-      const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
-
-      for (let i = 0; i < d.length; i += 4) {
-        let r = d[i], g = d[i+1], b = d[i+2];
-        if (activeFilter === 'lighten') {
-          r = Math.min(255, r * 1.15 + 20);
-          g = Math.min(255, g * 1.15 + 20);
-          b = Math.min(255, b * 1.15 + 20);
-        } else if (activeFilter === 'magic') {
-          r = Math.min(255, Math.max(0, (r - 128) * 1.35 + 145));
-          g = Math.min(255, Math.max(0, (g - 128) * 1.35 + 145));
-          b = Math.min(255, Math.max(0, (b - 128) * 1.35 + 145));
-        } else if (activeFilter === 'grayscale') {
-          const v = 0.299 * r + 0.587 * g + 0.114 * b;
-          r = g = b = v;
-        } else if (activeFilter === 'bw') {
-          const v = 0.299 * r + 0.587 * g + 0.114 * b;
-          const t = v > 140 ? 255 : 0;
-          r = g = b = t;
-        } else if (activeFilter === 'contrast') {
-          r = Math.min(255, Math.max(0, (r - 128) * 1.6 + 128));
-          g = Math.min(255, Math.max(0, (g - 128) * 1.6 + 128));
-          b = Math.min(255, Math.max(0, (b - 128) * 1.6 + 128));
-        }
-        r = factor * (r - 128) + 128 + brightness;
-        g = factor * (g - 128) + 128 + brightness;
-        b = factor * (b - 128) + 128 + brightness;
-        d[i] = Math.max(0, Math.min(255, r));
-        d[i+1] = Math.max(0, Math.min(255, g));
-        d[i+2] = Math.max(0, Math.min(255, b));
-      }
-      ctx.putImageData(imgData, 0, 0);
+    function applyFilterToDataUrl(url, filter) {
+      return new Promise(resolve => {
+        if (filter === 'original') return resolve(url);
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const maxDim = 1300;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          const imgData = ctx.getImageData(0, 0, c.width, c.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            let r = d[i], g = d[i+1], b = d[i+2];
+            if (filter === 'lighten') {
+              r = Math.min(255, r * 1.15 + 20);
+              g = Math.min(255, g * 1.15 + 20);
+              b = Math.min(255, b * 1.15 + 20);
+            } else if (filter === 'magic') {
+              r = Math.min(255, Math.max(0, (r - 128) * 1.35 + 145));
+              g = Math.min(255, Math.max(0, (g - 128) * 1.35 + 145));
+              b = Math.min(255, Math.max(0, (b - 128) * 1.35 + 145));
+            } else if (filter === 'grayscale') {
+              const v = 0.299 * r + 0.587 * g + 0.114 * b;
+              r = g = b = v;
+            } else if (filter === 'bw') {
+              const v = 0.299 * r + 0.587 * g + 0.114 * b;
+              const t = v > 140 ? 255 : 0;
+              r = g = b = t;
+            } else if (filter === 'contrast') {
+              r = Math.min(255, Math.max(0, (r - 128) * 1.6 + 128));
+              g = Math.min(255, Math.max(0, (g - 128) * 1.6 + 128));
+              b = Math.min(255, Math.max(0, (b - 128) * 1.6 + 128));
+            }
+            d[i] = r; d[i+1] = g; d[i+2] = b;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(c.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = url;
+      });
     }
 
-    function saveCurrentPage() {
-      const dataUrl = document.getElementById('filter-canvas').toDataURL('image/jpeg', 0.82);
+    async function applyBatchFilterAll() {
+      const grid = document.getElementById('batch-grid');
+      const title = document.getElementById('batch-title');
+      title.textContent = `جاري معالجة ${rawBatch.length} صورة...`;
+      processedBatch = await Promise.all(rawBatch.map(url => applyFilterToDataUrl(url, batchFilter)));
+      title.textContent = `مراجعة الصور (${processedBatch.length})`;
+      grid.innerHTML = processedBatch.map((src, i) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+          <img src="${src}" class="w-full h-44 object-cover bg-white" />
+          <div class="p-2 flex items-center justify-between text-xs text-slate-300">
+            <span>صفحة ${i + 1}</span>
+            <button onclick="removeBatchItem(${i})" class="text-rose-400 font-bold">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeBatchItem(idx) {
+      rawBatch.splice(idx, 1);
+      processedBatch.splice(idx, 1);
+      if (!rawBatch.length) return cancelBatch();
+      applyBatchFilterAll();
+    }
+
+    function saveBatchToDoc() {
+      if (!processedBatch.length) return;
       if (addingToCurrentDoc && currentDocId) {
         const doc = docs.find(d => d.id === currentDocId);
-        if (doc) doc.pages.push(dataUrl);
+        if (doc) doc.pages.push(...processedBatch);
       } else {
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('ar-EG');
         const id = 'doc_' + Date.now();
-        docs.unshift({ id, title: `مستند ${docs.length + 1}`, date: dateStr, pages: [dataUrl] });
+        const dateStr = new Date().toLocaleDateString('ar-EG');
+        docs.unshift({ id, title: `مستند ${docs.length + 1}`, date: dateStr, pages: [...processedBatch] });
         currentDocId = id;
       }
+      rawBatch = [];
+      processedBatch = [];
       saveDocs();
       openDocument(currentDocId);
     }
@@ -524,8 +571,6 @@
       });
       showView('doc');
     }
-
-    function closeDocument() { showView('home'); }
 
     function renameCurrentDoc(title) {
       const doc = docs.find(d => d.id === currentDocId);
