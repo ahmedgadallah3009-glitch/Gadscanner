@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gadscanner-v4';
+const CACHE_NAME = 'gadscanner-v5';
 const ASSETS = [
   './',
   './index.html',

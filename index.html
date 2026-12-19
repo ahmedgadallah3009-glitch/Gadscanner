@@ -31,9 +31,8 @@
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .page-card {
-      touch-action: manipulation;
-    }
+    .page-card { touch-action: manipulation; }
+    .handle { touch-action: none; cursor: move; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -134,6 +133,34 @@
     </div>
   </section>
 
+  <!-- VIEW 2.5: 4-POINT PERSPECTIVE CROP (SHAPED FOR ID CARDS & DOCS) -->
+  <section id="view-crop" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+      <button onclick="cancelCrop()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
+      <span id="crop-title" class="text-sm font-bold text-white">قص وتحديد الحواف</span>
+      <button onclick="applyCropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">التالي</button>
+    </div>
+    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">اسحب الـ 4 نقط على زوايا البطاقة أو الورقة بالظبط عشان يشيل الخلفية.</p>
+    <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
+      <canvas id="crop-canvas" class="max-w-full max-h-full block rounded-md"></canvas>
+      <svg id="crop-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+    </div>
+    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around">
+      <button onclick="rotateCropSource(-90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+        تدوير يسار
+      </button>
+      <button onclick="selectFullCrop()" class="flex flex-col items-center text-xs text-slate-300 gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+        الصورة كاملة
+      </button>
+      <button onclick="rotateCropSource(90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+        تدوير يمين
+      </button>
+    </div>
+  </section>
+
   <!-- VIEW 3: BATCH REVIEW & FILTER ALL -->
   <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
@@ -152,7 +179,6 @@
 
   <!-- VIEW 4: DOCUMENT VIEWER (WITH LONG-PRESS MULTI-SELECT) -->
   <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-950 flex flex-col">
-    <!-- Normal header -->
     <div id="doc-normal-header" class="glass border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
       <button onclick="closeDocument()" class="text-slate-200 p-2 rounded-lg bg-slate-800">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -163,7 +189,6 @@
       </button>
     </div>
 
-    <!-- Selection Mode header -->
     <div id="doc-select-header" class="hidden bg-teal-900/95 border-b border-teal-500/40 px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <button onclick="exitSelectMode()" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-900/60">إلغاء</button>
@@ -196,7 +221,7 @@
     </div>
   </section>
 
-  <!-- Toast notification -->
+  <!-- Toast -->
   <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition"></div>
 
   <script>
@@ -211,7 +236,6 @@
     let currentDocId = null;
     let targetDocIdForAdd = null;
 
-    // Selection Mode state
     let selectMode = false;
     let selectedIndices = new Set();
     let longPressTimer = null;
@@ -222,8 +246,15 @@
     let cameraMode = 'batch';
 
     let rawBatch = [];
+    let croppedBatch = [];
     let processedBatch = [];
     let batchFilter = 'magic';
+
+    // Crop queue state
+    let cropQueueIndex = 0;
+    let cropSourceImg = null;
+    let cropPoints = [];
+    let draggingIndex = -1;
 
     const FILTERS = [
       { id: 'original', name: 'أصلي' },
@@ -250,7 +281,7 @@
     }
 
     function showView(view) {
-      ['view-home', 'view-camera', 'view-batch', 'view-doc'].forEach(id => {
+      ['view-home', 'view-camera', 'view-crop', 'view-batch', 'view-doc'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById('view-' + view).classList.remove('hidden');
@@ -305,6 +336,7 @@
       renderHome();
     }
 
+    // ---- CAMERA ----
     function setCameraMode(mode) {
       cameraMode = mode;
       const btnBatch = document.getElementById('mode-batch');
@@ -317,7 +349,7 @@
       } else {
         btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
         btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.6/1] border-2 border-amber-400/80 rounded-2xl pointer-events-none transition-all';
+        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.586/1] border-2 border-amber-400/80 rounded-2xl pointer-events-none transition-all';
       }
       updateCameraHint();
     }
@@ -361,6 +393,7 @@
       exitSelectMode();
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       rawBatch = [];
+      croppedBatch = [];
       setCameraMode(mode);
       showView('camera');
       try {
@@ -397,12 +430,12 @@
       setTimeout(() => flash.classList.add('hidden'), 120);
 
       const c = document.createElement('canvas');
-      const maxDim = 1400;
+      const maxDim = 1600;
       const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
       c.width = Math.round(video.videoWidth * scale);
       c.height = Math.round(video.videoHeight * scale);
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-      rawBatch.push(c.toDataURL('image/jpeg', 0.85));
+      rawBatch.push(c.toDataURL('image/jpeg', 0.9));
       updateCameraHint();
 
       if (cameraMode === 'id' && rawBatch.length >= 2) {
@@ -436,29 +469,178 @@
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       cameraMode = 'batch';
       rawBatch = [];
+      croppedBatch = [];
       let loaded = 0;
       files.forEach(file => {
         const reader = new FileReader();
         reader.onload = e => {
           rawBatch.push(e.target.result);
           loaded++;
-          if (loaded === files.length) openBatchReview();
+          if (loaded === files.length) startCropQueue();
         };
         reader.readAsDataURL(file);
       });
       event.target.value = '';
     }
 
-    async function finishBatchCapture() {
+    function finishBatchCapture() {
       if (!rawBatch.length) return;
       stopStream();
-      if (cameraMode === 'id' && rawBatch.length >= 2) {
-        const merged = await mergeIdCardA4(rawBatch[0], rawBatch[1]);
-        rawBatch = [merged];
-      }
-      openBatchReview();
+      croppedBatch = [];
+      startCropQueue();
     }
 
+    // ---- 4-POINT CROP QUEUE (FOR ID CARD & DOCUMENTS) ----
+    function startCropQueue() {
+      cropQueueIndex = 0;
+      loadCurrentCropItem();
+    }
+
+    function loadCurrentCropItem() {
+      const title = document.getElementById('crop-title');
+      if (cameraMode === 'id') {
+        title.textContent = cropQueueIndex === 0 ? 'قص وش البطاقة (1/2)' : 'قص ضهر البطاقة (2/2)';
+      } else {
+        title.textContent = `قص الصورة (${cropQueueIndex + 1}/${rawBatch.length})`;
+      }
+      const img = new Image();
+      img.onload = () => {
+        cropSourceImg = img;
+        if (cameraMode === 'id') {
+          cropPoints = [
+            { x: 0.12, y: 0.25 },
+            { x: 0.88, y: 0.25 },
+            { x: 0.88, y: 0.75 },
+            { x: 0.12, y: 0.75 }
+          ];
+        } else {
+          cropPoints = [
+            { x: 0.06, y: 0.06 },
+            { x: 0.94, y: 0.06 },
+            { x: 0.94, y: 0.94 },
+            { x: 0.06, y: 0.94 }
+          ];
+        }
+        showView('crop');
+        setTimeout(drawCropView, 60);
+      };
+      img.src = rawBatch[cropQueueIndex];
+    }
+
+    function cancelCrop() {
+      rawBatch = [];
+      croppedBatch = [];
+      showView(targetDocIdForAdd ? 'doc' : 'home');
+    }
+
+    function selectFullCrop() {
+      cropPoints = [
+        { x: 0.01, y: 0.01 },
+        { x: 0.99, y: 0.01 },
+        { x: 0.99, y: 0.99 },
+        { x: 0.01, y: 0.99 }
+      ];
+      drawCropView();
+    }
+
+    function rotateCropSource(deg) {
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      c.width = cropSourceImg.height;
+      c.height = cropSourceImg.width;
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(deg * Math.PI / 180);
+      ctx.drawImage(cropSourceImg, -cropSourceImg.width / 2, -cropSourceImg.height / 2);
+      rawBatch[cropQueueIndex] = c.toDataURL('image/jpeg', 0.9);
+      loadCurrentCropItem();
+    }
+
+    function drawCropView() {
+      if (!cropSourceImg) return;
+      const canvas = document.getElementById('crop-canvas');
+      const overlay = document.getElementById('crop-overlay');
+      const container = document.getElementById('crop-container');
+      const cw = container.clientWidth - 32;
+      const ch = container.clientHeight - 32;
+      const scale = Math.min(cw / cropSourceImg.width, ch / cropSourceImg.height);
+      const w = Math.round(cropSourceImg.width * scale);
+      const h = Math.round(cropSourceImg.height * scale);
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(cropSourceImg, 0, 0, w, h);
+
+      const rect = canvas.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      const ox = rect.left - cRect.left;
+      const oy = rect.top - cRect.top;
+
+      const pts = cropPoints.map(p => ({ x: ox + p.x * w, y: oy + p.y * h }));
+      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+      overlay.innerHTML = `
+        <polygon points="${poly}" fill="rgba(20,184,166,0.2)" stroke="#14b8a6" stroke-width="2.5" />
+        ${pts.map((p, i) => `<circle data-i="${i}" cx="${p.x}" cy="${p.y}" r="15" fill="#14b8a6" stroke="#ffffff" stroke-width="3" class="handle pointer-events-auto" />`).join('')}
+      `;
+    }
+
+    const cropContainer = document.getElementById('crop-container');
+    function getCropPointerPos(e) {
+      const t = e.touches ? e.touches[0] : e;
+      const canvas = document.getElementById('crop-canvas');
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (t.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (t.clientY - r.top) / r.height))
+      };
+    }
+    cropContainer.addEventListener('pointerdown', e => {
+      if (e.target.dataset.i !== undefined) draggingIndex = parseInt(e.target.dataset.i, 10);
+    });
+    window.addEventListener('pointermove', e => {
+      if (draggingIndex === -1) return;
+      cropPoints[draggingIndex] = getCropPointerPos(e);
+      drawCropView();
+    });
+    window.addEventListener('pointerup', () => draggingIndex = -1);
+
+    // Simple bounding-quad perspective crop that preserves aspect ratio
+    function getCroppedDataUrl() {
+      const xs = cropPoints.map(p => p.x * cropSourceImg.width);
+      const ys = cropPoints.map(p => p.y * cropSourceImg.height);
+      const minX = Math.max(0, Math.min(...xs));
+      const minY = Math.max(0, Math.min(...ys));
+      const maxX = Math.min(cropSourceImg.width, Math.max(...xs));
+      const maxY = Math.min(cropSourceImg.height, Math.max(...ys));
+      const w = Math.max(80, Math.round(maxX - minX));
+      const h = Math.max(80, Math.round(maxY - minY));
+
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const out = document.createElement('canvas');
+      out.width = Math.round(w * scale);
+      out.height = Math.round(h * scale);
+      out.getContext('2d').drawImage(cropSourceImg, minX, minY, w, h, 0, 0, out.width, out.height);
+      return out.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function applyCropNext() {
+      croppedBatch.push(getCroppedDataUrl());
+      cropQueueIndex++;
+      if (cropQueueIndex < rawBatch.length) {
+        loadCurrentCropItem();
+      } else {
+        // Done cropping all items
+        if (cameraMode === 'id' && croppedBatch.length >= 2) {
+          const merged = await mergeIdCardA4(croppedBatch[0], croppedBatch[1]);
+          rawBatch = [merged];
+        } else {
+          rawBatch = [...croppedBatch];
+        }
+        croppedBatch = [];
+        openBatchReview();
+      }
+    }
+
+    // Properly proportional ID Card merger on white A4 page (NO stretching!)
     function mergeIdCardA4(frontUrl, backUrl) {
       return new Promise(resolve => {
         const img1 = new Image();
@@ -472,14 +654,24 @@
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-          const targetW = 900;
-          const h1 = Math.round((img1.height / img1.width) * targetW);
-          const h2 = Math.round((img2.height / img2.width) * targetW);
-          const x = Math.round((canvas.width - targetW) / 2);
+          const drawFit = (img, boxY, boxH) => {
+            const boxW = 940;
+            const scale = Math.min(boxW / img.width, boxH / img.height);
+            const dw = Math.round(img.width * scale);
+            const dh = Math.round(img.height * scale);
+            const dx = Math.round((canvas.width - dw) / 2);
+            const dy = Math.round(boxY + (boxH - dh) / 2);
 
-          ctx.drawImage(img1, x, 180, targetW, Math.min(h1, 600));
-          ctx.drawImage(img2, x, 920, targetW, Math.min(h2, 600));
-          resolve(canvas.toDataURL('image/jpeg', 0.88));
+            // Subtle soft border around card like CamScanner
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(dx - 2, dy - 2, dw + 4, dh + 4);
+            ctx.drawImage(img, dx, dy, dw, dh);
+          };
+
+          drawFit(img1, 180, 620);
+          drawFit(img2, 920, 620);
+          resolve(canvas.toDataURL('image/jpeg', 0.9));
         };
         img1.onload = () => { if (++count === 2) done(); };
         img2.onload = () => { if (++count === 2) done(); };
@@ -488,8 +680,9 @@
       });
     }
 
+    // ---- BATCH REVIEW & FILTER ALL ----
     function openBatchReview() {
-      batchFilter = 'magic';
+      batchFilter = cameraMode === 'id' ? 'lighten' : 'magic';
       const saveBtn = document.getElementById('btn-save-batch');
       saveBtn.textContent = targetDocIdForAdd ? 'إضافة لنفس الفولدر' : 'حفظ الكل';
       showView('batch');
@@ -521,7 +714,7 @@
         const img = new Image();
         img.onload = () => {
           const c = document.createElement('canvas');
-          const maxDim = 1300;
+          const maxDim = 1400;
           const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
           c.width = Math.round(img.width * scale);
           c.height = Math.round(img.height * scale);
@@ -532,9 +725,9 @@
           for (let i = 0; i < d.length; i += 4) {
             let r = d[i], g = d[i+1], b = d[i+2];
             if (filter === 'lighten') {
-              r = Math.min(255, r * 1.15 + 20);
-              g = Math.min(255, g * 1.15 + 20);
-              b = Math.min(255, b * 1.15 + 20);
+              r = Math.min(255, r * 1.1 + 14);
+              g = Math.min(255, g * 1.1 + 14);
+              b = Math.min(255, b * 1.1 + 14);
             } else if (filter === 'magic') {
               r = Math.min(255, Math.max(0, (r - 128) * 1.35 + 145));
               g = Math.min(255, Math.max(0, (g - 128) * 1.35 + 145));
@@ -554,7 +747,7 @@
             d[i] = r; d[i+1] = g; d[i+2] = b;
           }
           ctx.putImageData(imgData, 0, 0);
-          resolve(c.toDataURL('image/jpeg', 0.8));
+          resolve(c.toDataURL('image/jpeg', 0.86));
         };
         img.src = url;
       });
@@ -568,7 +761,7 @@
       title.textContent = `مراجعة الصور (${processedBatch.length})`;
       grid.innerHTML = processedBatch.map((src, i) => `
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-          <img src="${src}" class="w-full h-44 object-cover bg-white" />
+          <img src="${src}" class="w-full h-48 object-contain bg-white" />
           <div class="p-2 flex items-center justify-between text-xs text-slate-300">
             <span>صفحة ${i + 1}</span>
             <button onclick="removeBatchItem(${i})" class="text-rose-400 font-bold">حذف</button>
@@ -608,7 +801,7 @@
       openDocument(currentDocId);
     }
 
-    // ---- LONG-PRESS MULTI-SELECT LOGIC ----
+    // ---- LONG-PRESS MULTI-SELECT ----
     function updateSelectUI() {
       const normalHeader = document.getElementById('doc-normal-header');
       const selectHeader = document.getElementById('doc-select-header');
@@ -634,14 +827,9 @@
     }
 
     function togglePageSelection(idx) {
-      if (selectedIndices.has(idx)) {
-        selectedIndices.delete(idx);
-      } else {
-        selectedIndices.add(idx);
-      }
-      if (selectedIndices.size === 0) {
-        selectMode = false;
-      }
+      if (selectedIndices.has(idx)) selectedIndices.delete(idx);
+      else selectedIndices.add(idx);
+      if (selectedIndices.size === 0) selectMode = false;
       updateSelectUI();
       renderDocPages();
     }
@@ -707,7 +895,6 @@
         }, 450);
       };
       const cancel = () => clearTimeout(longPressTimer);
-
       card.addEventListener('pointerdown', start);
       card.addEventListener('pointerup', cancel);
       card.addEventListener('pointerleave', cancel);
@@ -715,13 +902,8 @@
       card.addEventListener('contextmenu', e => e.preventDefault());
       card.addEventListener('click', (e) => {
         if (e.target.closest('button') || e.target.closest('a')) return;
-        if (longPressTriggered) {
-          longPressTriggered = false;
-          return;
-        }
-        if (selectMode) {
-          togglePageSelection(idx);
-        }
+        if (longPressTriggered) { longPressTriggered = false; return; }
+        if (selectMode) togglePageSelection(idx);
       });
     }
 
@@ -744,7 +926,7 @@
               ${isSelected ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
             </div>
           ` : ''}
-          <img src="${src}" class="w-full h-44 object-cover bg-white pointer-events-none" />
+          <img src="${src}" class="w-full h-48 object-contain bg-white pointer-events-none" />
           <div class="p-2 flex items-center justify-between text-xs text-slate-300">
             <span>صفحة ${i + 1}</span>
             <div class="flex gap-2">
