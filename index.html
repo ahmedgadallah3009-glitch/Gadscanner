@@ -2,1116 +2,432 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d9488" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Gadscanner" />
   <title>Gadscanner</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    html, body { height: 100%; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      background: #f8fafc;
-      color: #0f172a;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior: none;
+      background: #f8fafc; color: #0f172a;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
     }
+    input, textarea { user-select: text; -webkit-user-select: text; }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .page-card { touch-action: manipulation; }
-    .handle { touch-action: none; cursor: move; }
+    .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+    .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
+    .spinner { width: 42px; height: 42px; border: 4px solid rgba(255,255,255,.25); border-top-color: #2dd4bf; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .tool-btn:active { transform: scale(.94); }
+    #print-area { display: none; }
     @media print {
-      body * { visibility: hidden; }
-      #print-area, #print-area * { visibility: visible; }
-      #print-area { position: fixed; inset: 0; background: #fff; }
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block !important; }
+      #print-area img { width: 100%; max-height: 100vh; object-fit: contain; display: block; break-after: page; page-break-after: always; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+<body class="bg-slate-50 text-slate-900">
 
-  <!-- MAIN APP SHELL (Home / Files / Tools) -->
-  <div id="app-shell" class="flex-1 flex flex-col pb-24">
+  <!-- ============ APP SHELL ============ -->
+  <div id="app-shell" class="min-h-screen flex flex-col pb-24">
 
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center gap-3">
+    <header id="shell-header" class="safe-t sticky top-0 z-20 bg-slate-50/95 backdrop-blur px-4 pt-3 pb-2 flex items-center gap-3">
       <div class="relative flex-1">
-        <input id="search-input" type="text" placeholder="ابحث في المستندات..."
-          class="w-full bg-slate-100 rounded-full py-2 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
-        <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
+        <input id="search-input" type="search" placeholder="ابحث في المستندات والنصوص..."
+          class="w-full bg-slate-200/60 rounded-xl py-2.5 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+        <svg class="w-5 h-5 text-slate-400 absolute right-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
       </div>
-      <img src="icon-192.png" alt="Gadscanner" class="w-9 h-9 rounded-xl shadow-sm border border-teal-100" />
+      <img src="icon-192.png" alt="Gadscanner" class="w-10 h-10 rounded-xl shadow-sm" />
     </header>
 
-    <!-- TAB 1: HOME -->
-    <main id="tab-home" class="flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-5">
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
-          <button onclick="openCamera('batch', false)" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
-            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2m10 0h2a1 1 0 001-1v-2M7 12h10"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700 leading-tight">سكان ذكي</span>
-          </button>
-
-          <button onclick="openCamera('id', false)" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 10h4m-4 4h2m5-3h3m-3 3h3"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700 leading-tight">بطاقة</span>
-          </button>
-
-          <label class="cursor-pointer flex flex-col items-center gap-1.5 active:scale-95 transition">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700 leading-tight">استيراد صور</span>
-            <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
-          </label>
-
-          <button onclick="switchTab('tools')" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700 leading-tight">كل الأدوات</span>
-          </button>
-        </div>
+    <!-- TAB: HOME -->
+    <main id="tab-home" class="flex-1 max-w-3xl w-full mx-auto">
+      <section class="px-4 pt-2 pb-4">
+        <div id="home-grid" class="grid grid-cols-4 gap-y-5 gap-x-2 text-center"></div>
       </section>
-
-      <section>
-        <div class="flex items-center justify-between mb-3 px-1">
-          <h2 class="text-base font-extrabold text-slate-800">الأخيرة</h2>
-          <button onclick="switchTab('files')" class="text-xs font-bold text-teal-600">عرض الكل</button>
+      <section class="bg-white rounded-t-3xl min-h-[50vh] px-4 pt-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-extrabold text-slate-800">الأخيرة</h2>
+          <button onclick="switchTab('files')" class="text-xs font-bold text-slate-400 flex items-center gap-1">عرض الكل <span class="text-base leading-none">‹</span></button>
         </div>
-        <div id="home-recents" class="space-y-2.5"></div>
-        <div id="home-empty" class="hidden bg-white rounded-2xl border border-slate-100 p-8 text-center">
+        <div id="home-recents" class="divide-y divide-slate-100"></div>
+        <div id="home-empty" class="hidden py-14 text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2m10 0h2a1 1 0 001-1v-2M7 12h10"/></svg>
+          </div>
           <p class="text-sm font-bold text-slate-700">لا توجد مستندات بعد</p>
-          <p class="text-xs text-slate-400 mt-1">اضغط زر الكاميرا الأخضر بالأسفل لبدء التصوير</p>
+          <p class="text-xs text-slate-400 mt-1">اضغط زر الكاميرا لبدء التصوير</p>
         </div>
       </section>
     </main>
 
-    <!-- TAB 2: FILES -->
-    <main id="tab-files" class="hidden flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-3">
-      <h2 class="text-lg font-extrabold text-slate-800 px-1">كل الملفات</h2>
-      <div id="files-list" class="space-y-2.5"></div>
+    <!-- TAB: FILES -->
+    <main id="tab-files" class="hidden flex-1 max-w-3xl w-full mx-auto px-4">
+      <div class="flex items-center justify-between pt-2 pb-3">
+        <h2 class="text-xl font-extrabold text-slate-800">الملفات</h2>
+        <select id="sort-select" onchange="setSort(this.value)" class="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+          <option value="new">الأحدث</option>
+          <option value="old">الأقدم</option>
+          <option value="name">الاسم</option>
+        </select>
+      </div>
+      <div id="folder-chips" class="flex gap-2 overflow-x-auto hide-scrollbar pb-3"></div>
+      <div id="files-list" class="bg-white rounded-2xl px-3 divide-y divide-slate-100 shadow-sm"></div>
+      <div id="files-empty" class="hidden py-14 text-center text-sm font-bold text-slate-400">لا توجد ملفات هنا</div>
     </main>
 
-    <!-- TAB 3: TOOLS -->
-    <main id="tab-tools" class="hidden flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-5">
-      <h2 class="text-lg font-extrabold text-slate-800 px-1">الأدوات</h2>
-
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <h3 class="text-xs font-extrabold text-slate-400 mb-3">المسح الضوئي</h3>
-        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
-          <button onclick="openCamera('batch', false)" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">تصوير متتابع</span>
-          </button>
-
-          <button onclick="openCamera('id', false)" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 10h4m-4 4h2m5-3h3m-3 3h3"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">بطاقة A4</span>
-          </button>
-
-          <label class="cursor-pointer flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">استيراد صور</span>
-            <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
-          </label>
-        </div>
-      </section>
-
-      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <h3 class="text-xs font-extrabold text-slate-400 mb-3">التعديل والملفات</h3>
-        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
-          <button onclick="openToolDocPicker('sign')" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536 8 16l1-5z"/><path stroke-linecap="round" d="M4 20h16"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">توقيع</span>
-          </button>
-
-          <button onclick="openToolDocPicker('watermark')" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">علامة مائية</span>
-          </button>
-
-          <button onclick="openToolDocPicker('merge')" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">دمج ملفات</span>
-          </button>
-
-          <button onclick="openToolDocPicker('compress')" class="flex flex-col items-center gap-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 14h6m0 0v6m0-6l-7 7m17-11h-6m0 0V4m0 6l7-7"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-slate-700">ضغط PDF</span>
-          </button>
-        </div>
-      </section>
+    <!-- TAB: TOOLS -->
+    <main id="tab-tools" class="hidden flex-1 max-w-3xl w-full mx-auto">
+      <div class="px-4 pt-2 pb-2"><h2 class="text-xl font-extrabold text-slate-800">الأدوات</h2></div>
+      <div id="tools-chips" class="safe-t sticky top-0 z-10 bg-slate-50/95 backdrop-blur flex gap-5 overflow-x-auto hide-scrollbar px-4 py-2 text-sm font-bold text-slate-400"></div>
+      <div id="tools-sections" class="bg-white rounded-t-3xl px-4 pt-2 pb-6 shadow-sm"></div>
     </main>
 
-    <!-- Floating Camera Button -->
-    <button onclick="openCamera('batch', false)" class="fixed bottom-16 left-5 z-30 w-14 h-14 rounded-full bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-600/40 flex items-center justify-center active:scale-95 transition">
-      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-        <circle cx="12" cy="13" r="3"/>
-      </svg>
+    <!-- TAB: SETTINGS -->
+    <main id="tab-settings" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 space-y-4">
+      <h2 class="text-xl font-extrabold text-slate-800 pt-2">الإعدادات</h2>
+      <section class="bg-white rounded-2xl shadow-sm divide-y divide-slate-100 text-sm">
+        <label class="flex items-center justify-between p-4 gap-3">
+          <span class="font-bold">الفلتر الافتراضي</span>
+          <select id="set-filter" class="text-xs font-bold bg-slate-100 rounded-lg px-2 py-1.5"></select>
+        </label>
+        <label class="flex items-center justify-between p-4 gap-3">
+          <span><span class="font-bold block">التقاط تلقائي</span><span class="text-[11px] text-slate-400">الكاميرا تصوّر لوحدها لما الورقة تثبت</span></span>
+          <input id="set-auto" type="checkbox" class="w-5 h-5 accent-teal-600" />
+        </label>
+        <label class="flex items-center justify-between p-4 gap-3">
+          <span class="font-bold">مقاس صفحة الـ PDF</span>
+          <select id="set-size" class="text-xs font-bold bg-slate-100 rounded-lg px-2 py-1.5">
+            <option value="a4">A4</option><option value="letter">Letter</option><option value="image">مقاس الصورة</option>
+          </select>
+        </label>
+      </section>
+      <section class="bg-white rounded-2xl shadow-sm p-4 text-sm space-y-2">
+        <div class="flex items-center justify-between"><span class="font-bold">التخزين</span><span id="storage-info" class="text-xs text-slate-500">...</span></div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">كل المستندات محفوظة على جهازك فقط (مش على أي سيرفر). لو مسحت بيانات المتصفح أو التطبيق هتتمسح.</p>
+        <button onclick="deleteAllData()" class="w-full mt-2 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">حذف كل المستندات</button>
+      </section>
+      <p class="text-center text-[11px] text-slate-400 pb-4">Gadscanner v8</p>
+    </main>
+
+    <!-- Floating camera -->
+    <button id="fab" onclick="openCamera('batch')" aria-label="تصوير" class="fixed bottom-24 left-5 z-30 w-16 h-16 rounded-full bg-teal-600 text-white shadow-xl shadow-teal-600/40 flex items-center justify-center active:scale-95 transition">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
     </button>
 
-    <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-slate-200 px-6 py-2 flex items-center justify-around">
-      <button id="nav-home" onclick="switchTab('home')" class="flex flex-col items-center gap-0.5 text-teal-600">
-        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-        <span class="text-[11px] font-bold">الرئيسية</span>
-      </button>
-      <button id="nav-files" onclick="switchTab('files')" class="flex flex-col items-center gap-0.5 text-slate-400">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
-        <span class="text-[11px] font-bold">الملفات</span>
-      </button>
-      <button id="nav-tools" onclick="switchTab('tools')" class="flex flex-col items-center gap-0.5 text-slate-400">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-        <span class="text-[11px] font-bold">الأدوات</span>
-      </button>
-    </nav>
+    <!-- Bottom nav -->
+    <nav id="bottom-nav" class="safe-b fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-slate-200 pt-2 flex items-center justify-around"></nav>
+
+    <!-- List multi-select action bar -->
+    <div id="list-actions" class="safe-b hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 pt-2 px-2">
+      <div class="flex items-center justify-between px-2 pb-2">
+        <button onclick="clearListSelect()" class="text-xs font-bold text-slate-500">إلغاء</button>
+        <span id="list-count" class="text-sm font-extrabold text-slate-800">تم تحديد 0</span>
+        <button onclick="selectAllList()" class="text-xs font-bold text-teal-600">الكل</button>
+      </div>
+      <div class="grid grid-cols-4 gap-2 text-[11px] font-bold">
+        <button onclick="listShare()" class="py-2.5 rounded-xl bg-slate-100">مشاركة</button>
+        <button onclick="listMerge()" class="py-2.5 rounded-xl bg-slate-100">دمج</button>
+        <button onclick="listMove()" class="py-2.5 rounded-xl bg-slate-100">نقل لفولدر</button>
+        <button onclick="listDelete()" class="py-2.5 rounded-xl bg-rose-50 text-rose-600">حذف</button>
+      </div>
+    </div>
   </div>
 
-  <!-- VIEW: CAMERA WITH LIVE OPENCV EDGE SENSOR -->
+  <!-- ============ CAMERA ============ -->
   <section id="view-camera" class="hidden fixed inset-0 z-40 bg-black flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 bg-black/80">
-      <button onclick="closeCamera()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800/80">إلغاء</button>
-      <span id="camera-hint" class="text-sm font-bold text-teal-400">صوّر عدة ورقات متتالية</span>
-      <button onclick="switchCamera()" class="text-white p-2 rounded-lg bg-slate-800/80">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-      </button>
+    <div class="safe-t flex items-center justify-between px-3 py-2.5 bg-black">
+      <button onclick="closeCamera()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-white/10">إلغاء</button>
+      <div class="text-center">
+        <div id="camera-hint" class="text-sm font-bold text-white">وجّه الكاميرا على الورقة</div>
+        <div id="camera-sub" class="text-[10px] font-bold text-teal-300 h-3.5"></div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-torch" onclick="toggleTorch()" class="hidden text-white p-2 rounded-lg bg-white/10" aria-label="فلاش">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </button>
+        <button onclick="switchCamera()" class="text-white p-2 rounded-lg bg-white/10" aria-label="تبديل الكاميرا">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="flex items-center justify-center gap-2 py-2 bg-black/80">
-      <button id="mode-batch" onclick="setCameraMode('batch')" class="px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white">مستند (متتابع)</button>
-      <button id="mode-id" onclick="setCameraMode('id')" class="px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">بطاقة (وش وضهر)</button>
-      <span id="cv-status" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300">جاري تحميل المستشعر...</span>
-    </div>
-    <div id="camera-stage" class="flex-1 relative overflow-hidden flex items-center justify-center bg-black">
-      <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
-      <!-- Live edge-detection SVG overlay -->
+    <div id="camera-stage" class="flex-1 relative overflow-hidden bg-black">
+      <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
       <svg id="live-edge-svg" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
-      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/40 rounded-2xl pointer-events-none transition-all"></div>
+      <div id="camera-frame" class="hidden absolute pointer-events-none border-2 rounded-2xl transition-all"></div>
       <div id="flash-effect" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
-    </div>
-    <div class="bg-black/90 pt-3 pb-6 px-4 flex flex-col gap-3">
-      <div id="batch-strip" class="hidden flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
-      <div class="flex items-center justify-between px-2">
-        <label class="cursor-pointer w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-white shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <input type="file" accept="image/*" multiple class="hidden" onchange="handleBatchGallery(event)" />
+      <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-8">
+        <p class="text-white text-sm font-bold">مش قادر أفتح الكاميرا هنا. ممكن تستخدم كاميرا الموبايل مباشرة:</p>
+        <label class="cursor-pointer px-5 py-3 rounded-xl bg-teal-600 text-white font-bold text-sm">فتح الكاميرا
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleCameraGallery(event)" />
         </label>
-        <button onclick="capturePhoto()" class="w-16 h-16 rounded-full border-4 border-white bg-teal-500 active:scale-90 transition shadow-lg shrink-0"></button>
-        <button id="btn-finish-batch" onclick="finishBatchCapture()" class="min-w-[76px] px-3 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold opacity-40 pointer-events-none transition">تم (0)</button>
+      </div>
+      <div class="absolute top-2 left-2 right-2 flex justify-between pointer-events-none">
+        <span id="cv-status" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/60 text-amber-300">...</span>
+        <button id="btn-auto" onclick="toggleAutoCapture()" class="pointer-events-auto text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/60 text-white">تلقائي</button>
+      </div>
+    </div>
+    <div class="bg-black pt-2 safe-b px-4 flex flex-col gap-2">
+      <div id="mode-chips" class="flex items-center justify-center gap-1.5 overflow-x-auto hide-scrollbar"></div>
+      <div id="batch-strip" class="hidden flex items-center gap-2 overflow-x-auto hide-scrollbar"></div>
+      <div class="flex items-center justify-between px-2 pb-2">
+        <label class="cursor-pointer w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0" aria-label="المعرض">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleCameraGallery(event)" />
+        </label>
+        <button onclick="capturePhoto()" aria-label="التقاط" class="w-[72px] h-[72px] rounded-full border-4 border-white bg-teal-500 active:scale-90 transition shadow-lg shrink-0"></button>
+        <button id="btn-finish-batch" onclick="finishCapture()" class="min-w-[76px] px-3 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold opacity-40 pointer-events-none transition">تم (0)</button>
       </div>
     </div>
   </section>
 
-  <!-- VIEW: 4-POINT CROP -->
+  <!-- ============ CROP ============ -->
   <section id="view-crop" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-      <button onclick="cancelCrop()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
+    <div class="safe-t flex items-center justify-between px-4 py-3 border-b border-slate-800">
+      <button onclick="cropCancel()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
       <span id="crop-title" class="text-sm font-bold text-white">قص وتحديد الحواف</span>
-      <button onclick="applyCropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">التالي</button>
+      <button id="crop-next" onclick="cropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">التالي</button>
     </div>
-    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">النقط اتحددت تلقائياً — عدّلها لو احتجت لإزالة الخلفية.</p>
-    <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
-      <canvas id="crop-canvas" class="max-w-full max-h-full block rounded-md"></canvas>
+    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">اسحب النقط أو منتصف الأضلاع — الورقة هتتعدل وتتفرد تلقائياً</p>
+    <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4" style="touch-action:none">
+      <canvas id="crop-canvas" class="block rounded-sm"></canvas>
       <svg id="crop-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+      <canvas id="crop-loupe" class="hidden absolute top-3 w-[120px] h-[120px] rounded-full border-4 border-white shadow-2xl pointer-events-none"></canvas>
     </div>
-    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around">
-      <button onclick="rotateCropSource(-90)" class="text-xs text-slate-300 font-bold">تدوير يسار</button>
-      <button onclick="selectFullCrop()" class="text-xs text-teal-400 font-bold">الصورة كاملة</button>
-      <button onclick="rotateCropSource(90)" class="text-xs text-slate-300 font-bold">تدوير يمين</button>
+    <div class="safe-b bg-slate-900 border-t border-slate-800 px-2 pt-2 grid grid-cols-4 text-[11px] font-bold text-slate-300">
+      <button onclick="cropRotate(-1)" class="py-2">↺ تدوير يسار</button>
+      <button onclick="cropAuto()" class="py-2 text-teal-400">كشف تلقائي</button>
+      <button onclick="cropFull()" class="py-2">الصورة كاملة</button>
+      <button onclick="cropRotate(1)" class="py-2">↻ تدوير يمين</button>
     </div>
   </section>
 
-  <!-- VIEW: BATCH REVIEW -->
-  <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-50 flex flex-col">
-    <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+  <!-- ============ REVIEW (after capture) ============ -->
+  <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-100 flex flex-col">
+    <div class="safe-t bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
       <button onclick="cancelBatch()" class="text-slate-600 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-100">إلغاء</button>
-      <span id="batch-title" class="text-sm font-extrabold text-slate-800">مراجعة الصور (0)</span>
-      <button id="btn-save-batch" onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">حفظ الكل</button>
+      <span id="batch-title" class="text-sm font-extrabold text-slate-800">مراجعة</span>
+      <button id="btn-save-batch" onclick="saveReview()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">حفظ</button>
     </div>
-    <div id="batch-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
-    <div class="bg-white border-t border-slate-200 p-3 space-y-2">
-      <p class="text-[11px] text-slate-500 font-bold px-1">تطبيق فلتر على الكل:</p>
-      <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1" id="batch-filter-buttons"></div>
+    <div id="batch-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
+    <div class="safe-b bg-white border-t border-slate-200 pt-2 px-3">
+      <p class="text-[11px] text-slate-500 font-bold px-1 pb-1">الفلتر (على كل الصفحات):</p>
+      <div class="flex items-start gap-2 overflow-x-auto hide-scrollbar pb-2" id="batch-filter-buttons"></div>
     </div>
   </section>
 
-  <!-- VIEW: DOCUMENT VIEWER -->
-  <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-50 flex flex-col">
-    <div id="doc-normal-header" class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
-      <button onclick="closeDocument()" class="text-slate-700 p-2 rounded-lg bg-slate-100">
+  <!-- ============ DOCUMENT ============ -->
+  <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-100 flex flex-col">
+    <div id="doc-normal-header" class="safe-t bg-white border-b border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+      <button onclick="closeDocument()" class="text-slate-700 p-2 rounded-lg bg-slate-100" aria-label="رجوع">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
-      <input id="doc-title-input" class="flex-1 bg-transparent text-slate-900 font-extrabold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
-      <button onclick="exportCurrentDocPDF(0.85)" class="bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">PDF</button>
+      <input id="doc-title-input" class="flex-1 min-w-0 bg-transparent text-slate-900 font-extrabold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
+      <button onclick="docMoreMenu()" class="text-slate-700 p-2 rounded-lg bg-slate-100" aria-label="المزيد">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+      <button onclick="openExport(curPages, curDoc.title)" class="bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">PDF</button>
     </div>
-
-    <div id="doc-select-header" class="hidden bg-teal-600 px-4 py-3 flex items-center justify-between gap-2">
+    <div id="doc-select-header" class="safe-t hidden bg-teal-600 px-3 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <button onclick="exitSelectMode()" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-black/20">إلغاء</button>
         <span id="select-count" class="text-sm font-extrabold text-white">تم تحديد 0</span>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="toggleSelectAllPages()" id="btn-select-all" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-black/20">الكل</button>
-        <button onclick="exportSelectedPDF()" class="bg-white text-teal-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">PDF</button>
-        <button onclick="deleteSelectedPages()" class="bg-rose-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
-      </div>
+      <button onclick="toggleSelectAllPages()" id="btn-select-all" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-black/20">الكل</button>
     </div>
-
-    <div class="bg-white border-b border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto hide-scrollbar text-[11px] font-bold text-slate-700">
-      <button onclick="openSignModal()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">توقيع</button>
-      <button onclick="applyWatermarkPrompt()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">علامة مائية</button>
-      <button onclick="exportCurrentDocPDF(0.45)" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">ضغط PDF</button>
-      <button onclick="printCurrentDoc()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">طباعة</button>
-    </div>
-
-    <p class="text-[11px] text-slate-400 px-4 pt-2">اضغط ضغطة مطولة على أي صورة لتحديدها، أو استخدم الأسهم لإعادة الترتيب.</p>
-    <div id="doc-pages" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
-
-    <div class="bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-around gap-2">
-      <button onclick="openCamera('batch', true)" class="flex-1 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">+ إضافة صفحات</button>
-      <button onclick="openCamera('id', true)" class="flex-1 bg-teal-50 text-teal-700 font-bold text-xs py-3 rounded-xl">+ بطاقة</button>
-      <label class="cursor-pointer flex-1 text-center bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">
-        استيراد صور
-        <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, true)" />
+    <div id="doc-tools" class="bg-white border-b border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto hide-scrollbar text-[11px] font-bold text-slate-700"></div>
+    <p class="text-[11px] text-slate-400 px-4 pt-2">اضغط على الصفحة لتعديلها، أو ضغطة مطولة لتحديد أكتر من صفحة.</p>
+    <div id="doc-pages" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
+    <div id="doc-bottom" class="safe-b bg-white border-t border-slate-200 px-3 pt-2 flex items-center gap-2">
+      <button onclick="openCamera('batch', {addToDoc:true})" class="flex-1 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">+ تصوير صفحات</button>
+      <button onclick="openCamera('id', {addToDoc:true})" class="flex-1 bg-teal-50 text-teal-700 font-bold text-xs py-3 rounded-xl">+ بطاقة</button>
+      <label class="cursor-pointer flex-1 text-center bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">+ استيراد
+        <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="handleImport(event, {addToDoc:true})" />
       </label>
+    </div>
+    <div id="doc-select-bar" class="safe-b hidden bg-white border-t border-slate-200 px-2 pt-2 grid grid-cols-5 gap-1.5 text-[11px] font-bold">
+      <button onclick="exportSelectedPDF()" class="py-2.5 rounded-xl bg-teal-600 text-white">PDF</button>
+      <button onclick="shareSelectedJPG()" class="py-2.5 rounded-xl bg-slate-100">صور</button>
+      <button onclick="extractSelected()" class="py-2.5 rounded-xl bg-slate-100">استخراج</button>
+      <button onclick="copySelectedTo()" class="py-2.5 rounded-xl bg-slate-100">نسخ لـ...</button>
+      <button onclick="deleteSelectedPages()" class="py-2.5 rounded-xl bg-rose-50 text-rose-600">حذف</button>
     </div>
   </section>
 
-  <!-- SIGN MODAL -->
-  <div id="modal-sign" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-4 space-y-3">
-      <h3 class="text-sm font-extrabold text-slate-800">ارسم توقيعك (يُضاف على آخر صفحة)</h3>
-      <canvas id="sign-canvas" width="340" height="180" class="w-full border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none"></canvas>
+  <!-- ============ PAGE EDITOR ============ -->
+  <section id="view-page" class="hidden fixed inset-0 z-40 bg-slate-900 flex flex-col">
+    <div class="safe-t flex items-center justify-between px-3 py-2.5 bg-slate-950 text-white gap-2">
+      <button onclick="closePageEditor()" class="p-2 rounded-lg bg-white/10" aria-label="رجوع">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <span id="pe-title" class="text-sm font-bold">صفحة</span>
+      <button onclick="peShare()" class="text-xs font-bold px-3 py-2 rounded-lg bg-teal-600">مشاركة</button>
+    </div>
+    <div id="pe-stage" class="flex-1 relative flex items-center justify-center overflow-hidden">
+      <button id="pe-prev" onclick="peGo(-1)" class="absolute right-1 z-10 w-9 h-14 rounded-lg bg-black/40 text-white text-2xl disabled:opacity-20">›</button>
+      <div id="pe-wrap" class="relative bg-white shadow-2xl">
+        <img id="pe-img" class="w-full h-full block" draggable="false" alt="" />
+        <div id="pe-layer" class="absolute inset-0"></div>
+      </div>
+      <button id="pe-next" onclick="peGo(1)" class="absolute left-1 z-10 w-9 h-14 rounded-lg bg-black/40 text-white text-2xl disabled:opacity-20">‹</button>
+    </div>
+    <div id="pe-main-bars" class="safe-b bg-slate-950">
+      <div id="pe-filters" class="flex gap-2 overflow-x-auto hide-scrollbar px-3 pt-2"></div>
+      <div id="pe-actions" class="grid grid-cols-7 gap-1 px-1 py-2 text-white text-[10px] font-bold text-center"></div>
+    </div>
+    <div id="pe-place-bar" class="safe-b hidden bg-slate-950 px-4 pt-3 text-white">
+      <p class="text-[11px] text-slate-300 text-center pb-2">اسحب التوقيع لمكانه، وكبّره من النقطة الخضرا</p>
+      <div class="flex gap-2 pb-1">
+        <button onclick="cancelPlacement()" class="flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold">إلغاء</button>
+        <button onclick="confirmPlacement()" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-xs font-bold">تثبيت</button>
+      </div>
+    </div>
+    <div id="pe-erase-bar" class="safe-b hidden bg-slate-950 px-4 pt-3 text-white">
+      <div class="flex items-center gap-3 pb-2 text-[11px] font-bold">
+        <span>حجم الممحاة</span>
+        <input id="er-size" type="range" min="6" max="60" value="22" class="flex-1 accent-teal-500" />
+      </div>
+      <div class="flex gap-2 pb-1">
+        <button onclick="cancelErase()" class="flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold">إلغاء</button>
+        <button onclick="undoErase()" class="flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold">تراجع</button>
+        <button onclick="confirmErase()" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-xs font-bold">تم</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QR SCANNER ============ -->
+  <section id="view-qr" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <div class="safe-t flex items-center justify-between px-3 py-2.5">
+      <button onclick="closeQR()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-white/10">إغلاق</button>
+      <span class="text-white text-sm font-bold">وجّه الكاميرا على الكود</span>
+      <span class="w-14"></span>
+    </div>
+    <div class="flex-1 relative overflow-hidden">
+      <video id="qr-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div class="w-64 h-64 border-4 border-teal-400 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MODALS ============ -->
+  <div id="modal-sheet" class="gs-modal hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-sheet')">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-4 pt-3">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3 sm:hidden"></div>
+      <h3 id="sheet-title" class="text-sm font-extrabold text-slate-800 px-1 pb-2 truncate"></h3>
+      <div id="sheet-items" class="space-y-1 max-h-[65vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <div id="modal-picker" class="gs-modal hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-picker')">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-4 pt-3 flex flex-col max-h-[85vh]">
+      <h3 id="picker-title" class="text-sm font-extrabold text-slate-800 px-1 pb-2"></h3>
+      <div id="picker-list" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+      <div id="picker-footer" class="pt-3 flex gap-2">
+        <button onclick="closeModal('modal-picker')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">إلغاء</button>
+        <button id="picker-ok" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-sign" class="gs-modal hidden fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-800">التوقيع</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="setSigColor('#0f172a')" class="sig-color w-6 h-6 rounded-full bg-slate-900 ring-2 ring-offset-2 ring-teal-500" data-c="#0f172a"></button>
+          <button onclick="setSigColor('#1d4ed8')" class="sig-color w-6 h-6 rounded-full bg-blue-700" data-c="#1d4ed8"></button>
+          <button onclick="setSigColor('#dc2626')" class="sig-color w-6 h-6 rounded-full bg-red-600" data-c="#dc2626"></button>
+        </div>
+      </div>
+      <div id="saved-sigs" class="flex gap-2 overflow-x-auto hide-scrollbar"></div>
+      <canvas id="sign-canvas" class="w-full h-44 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50" style="touch-action:none"></canvas>
       <div class="flex items-center justify-between gap-2">
         <button onclick="clearSignCanvas()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">مسح</button>
         <div class="flex gap-2">
-          <button onclick="closeSignModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
-          <button onclick="applySignature()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">إضافة</button>
+          <button onclick="closeModal('modal-sign')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+          <button onclick="useDrawnSignature()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">استخدام</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="print-area" class="hidden"></div>
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    const STORAGE_KEY = 'gadscanner_docs_v1';
-    let docs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    let currentDocId = null;
-    let targetDocIdForAdd = null;
-
-    let selectMode = false;
-    let selectedIndices = new Set();
-    let longPressTimer = null;
-    let longPressTriggered = false;
-
-    let stream = null;
-    let facingMode = 'environment';
-    let cameraMode = 'batch';
-    let rawBatch = [];
-    let rawBatchAutoCorners = []; // stores detected quad per captured shot
-    let croppedBatch = [];
-    let processedBatch = [];
-    let batchFilter = 'magic';
-
-    let cropQueueIndex = 0;
-    let cropSourceImg = null;
-    let cropPoints = [];
-    let draggingIndex = -1;
-
-    // ---- OPENCV.JS LIVE SENSOR STATE ----
-    let cvLoaded = false;
-    let cvLoading = false;
-    let edgeDetectTimer = null;
-    let lastDetectedQuad = null; // normalized 4 points [{x,y}...]
-    const procCanvas = document.createElement('canvas');
-
-    function ensureOpenCV() {
-      const badge = document.getElementById('cv-status');
-      if (cvLoaded) {
-        badge.textContent = 'المستشعر نشط';
-        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
-        return;
-      }
-      if (cvLoading) return;
-      cvLoading = true;
-      badge.textContent = 'جاري تحميل المستشعر...';
-      badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300';
-      const s = document.createElement('script');
-      s.src = 'https://docs.opencv.org/4.8.0/opencv.js';
-      s.async = true;
-      s.onload = () => {
-        if (window.cv && cv.getBuildInformation) {
-          cvLoaded = true; cvLoading = false;
-          badge.textContent = 'المستشعر نشط';
-          badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
-        } else if (window.cv) {
-          cv['onRuntimeInitialized'] = () => {
-            cvLoaded = true; cvLoading = false;
-            badge.textContent = 'المستشعر نشط';
-            badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
-          };
-        }
-      };
-      s.onerror = () => {
-        cvLoading = false;
-        badge.textContent = 'وضع القص اليدوي';
-        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
-      };
-      document.head.appendChild(s);
-    }
-
-    function orderQuad(pts) {
-      // pts: array of 4 {x,y}
-      const sum = pts.map(p => p.x + p.y);
-      const diff = pts.map(p => p.y - p.x);
-      return [
-        pts[sum.indexOf(Math.min(...sum))],   // top-left
-        pts[diff.indexOf(Math.min(...diff))], // top-right
-        pts[sum.indexOf(Math.max(...sum))],   // bottom-right
-        pts[diff.indexOf(Math.max(...diff))]  // bottom-left
-      ];
-    }
-
-    function startLiveEdgeLoop() {
-      stopLiveEdgeLoop();
-      const video = document.getElementById('camera-video');
-      const svg = document.getElementById('live-edge-svg');
-      edgeDetectTimer = setInterval(() => {
-        if (!cvLoaded || !video.videoWidth || !video.videoHeight) return;
-        try {
-          const w = 320;
-          const h = Math.round((video.videoHeight / video.videoWidth) * w);
-          procCanvas.width = w; procCanvas.height = h;
-          const ctx = procCanvas.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(video, 0, 0, w, h);
-
-          const src = cv.imread(procCanvas);
-          const gray = new cv.Mat();
-          cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-          cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
-          cv.Canny(gray, gray, 60, 180);
-
-          const contours = new cv.MatVector();
-          const hierarchy = new cv.Mat();
-          cv.findContours(gray, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
-
-          let bestArea = w * h * 0.12; // min 12% of frame
-          let bestQuad = null;
-
-          for (let i = 0; i < contours.size(); i++) {
-            const cnt = contours.get(i);
-            const area = cv.contourArea(cnt);
-            if (area > bestArea) {
-              const peri = cv.arcLength(cnt, true);
-              const approx = new cv.Mat();
-              cv.approxPolyDP(cnt, approx, 0.02 * peri, true);
-              if (approx.rows === 4 && cv.isContourConvex(approx)) {
-                bestArea = area;
-                const d = approx.data32S;
-                bestQuad = [
-                  { x: d[0] / w, y: d[1] / h },
-                  { x: d[2] / w, y: d[3] / h },
-                  { x: d[4] / w, y: d[5] / h },
-                  { x: d[6] / w, y: d[7] / h }
-                ];
-              }
-              approx.delete();
-            }
-            cnt.delete();
-          }
-
-          src.delete(); gray.delete(); contours.delete(); hierarchy.delete();
-
-          if (bestQuad) {
-            lastDetectedQuad = orderQuad(bestQuad);
-            const sw = svg.clientWidth, sh = svg.clientHeight;
-            const ptsStr = lastDetectedQuad.map(p => `${p.x * sw},${p.y * sh}`).join(' ');
-            svg.innerHTML = `<polygon points="${ptsStr}" fill="rgba(20,184,166,0.22)" stroke="#2dd4bf" stroke-width="3" />`;
-          } else {
-            lastDetectedQuad = null;
-            svg.innerHTML = '';
-          }
-        } catch (err) {
-          // ignore frame errors
-        }
-      }, 280);
-    }
-
-    function stopLiveEdgeLoop() {
-      if (edgeDetectTimer) { clearInterval(edgeDetectTimer); edgeDetectTimer = null; }
-      const svg = document.getElementById('live-edge-svg');
-      if (svg) svg.innerHTML = '';
-      lastDetectedQuad = null;
-    }
-
-    const FILTERS = [
-      { id: 'original', name: 'أصلي' },
-      { id: 'lighten', name: 'تفتيح' },
-      { id: 'magic', name: 'سحر الألوان' },
-      { id: 'grayscale', name: 'رمادي' },
-      { id: 'bw', name: 'أبيض وأسود' },
-      { id: 'contrast', name: 'تباين عالي' }
-    ];
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2200);
-    }
-
-    function saveDocs() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(docs)); }
-      catch (e) { alert('المساحة ممتلئة! صدّر المستندات القديمة إلى PDF ثم احذفها.'); }
-    }
-
-    function showView(view) {
-      const inShell = (view === 'home');
-      document.getElementById('app-shell').classList.toggle('hidden', !inShell);
-      ['view-camera', 'view-crop', 'view-batch', 'view-doc'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
-      });
-      if (!inShell) document.getElementById('view-' + view).classList.remove('hidden');
-      if (inShell) renderLists();
-    }
-
-    function switchTab(tab) {
-      ['home', 'files', 'tools'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-        const nav = document.getElementById('nav-' + t);
-        if (t === tab) { nav.classList.add('text-teal-600'); nav.classList.remove('text-slate-400'); }
-        else { nav.classList.remove('text-teal-600'); nav.classList.add('text-slate-400'); }
-      });
-      renderLists();
-    }
-
-    function makeDocRow(doc) {
-      const thumb = doc.pages[0] || '';
-      const row = document.createElement('div');
-      row.className = 'bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3 active:scale-[0.99] transition cursor-pointer';
-      row.onclick = () => openDocument(doc.id);
-      row.innerHTML = `
-        <div class="w-14 h-18 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200 flex items-center justify-center">
-          ${thumb ? `<img src="${thumb}" class="w-14 h-16 object-contain bg-white" />` : ''}
-        </div>
-        <div class="flex-1 min-w-0">
-          <h3 class="font-bold text-sm text-slate-800 truncate">${doc.title}</h3>
-          <p class="text-[11px] text-slate-400 mt-0.5">${doc.date}  |  ${doc.pages.length} صفحة</p>
-        </div>
-        <button onclick="event.stopPropagation(); deleteDoc('${doc.id}')" class="p-2 text-slate-400 hover:text-rose-500">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0V5a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-        </button>
-      `;
-      return row;
-    }
-
-    function renderLists() {
-      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-      const filtered = docs.filter(d => d.title.toLowerCase().includes(q));
-      const recents = document.getElementById('home-recents');
-      const filesList = document.getElementById('files-list');
-      const empty = document.getElementById('home-empty');
-      recents.innerHTML = ''; filesList.innerHTML = '';
-      if (!filtered.length) { empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      filtered.slice(0, 6).forEach(d => recents.appendChild(makeDocRow(d)));
-      filtered.forEach(d => filesList.appendChild(makeDocRow(d)));
-    }
-    document.getElementById('search-input').addEventListener('input', renderLists);
-
-    function deleteDoc(id) {
-      if (!confirm('حذف هذا المستند؟')) return;
-      docs = docs.filter(d => d.id !== id);
-      saveDocs(); renderLists();
-    }
-
-    function openToolDocPicker(tool) {
-      if (!docs.length) return showToast('لا توجد مستندات بعد — صوّر مستنداً أولاً');
-      if (tool === 'merge') {
-        if (docs.length < 2) return showToast('تحتاج مستندين على الأقل للدمج');
-        const names = docs.map((d, i) => `${i + 1}: ${d.title}`).join('\n');
-        const a = parseInt(prompt('اختر رقم المستند الأول:\n' + names), 10) - 1;
-        const b = parseInt(prompt('اختر رقم المستند الثاني:\n' + names), 10) - 1;
-        if (docs[a] && docs[b] && a !== b) {
-          docs[a].pages.push(...docs[b].pages);
-          docs.splice(b, 1); saveDocs(); renderLists(); showToast('تم دمج الملفين بنجاح');
-        }
-        return;
-      }
-      openDocument(docs[0].id);
-      if (tool === 'sign') openSignModal();
-      if (tool === 'watermark') applyWatermarkPrompt();
-      if (tool === 'compress') exportCurrentDocPDF(0.45);
-    }
-
-    // ---- CAMERA ----
-    function setCameraMode(mode) {
-      cameraMode = mode;
-      const btnBatch = document.getElementById('mode-batch');
-      const btnId = document.getElementById('mode-id');
-      const frame = document.getElementById('camera-frame');
-      if (mode === 'batch') {
-        btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
-        btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute inset-8 border-2 border-teal-400/40 rounded-2xl pointer-events-none transition-all';
-      } else {
-        btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
-        btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.586/1] border-2 border-amber-400/50 rounded-2xl pointer-events-none transition-all';
-      }
-      updateCameraHint();
-    }
-
-    function updateCameraHint() {
-      const hint = document.getElementById('camera-hint');
-      const strip = document.getElementById('batch-strip');
-      const finishBtn = document.getElementById('btn-finish-batch');
-      hint.textContent = cameraMode === 'id'
-        ? (rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة')
-        : (rawBatch.length === 0 ? 'وجّه الكاميرا على الورقة' : `تم التقاط ${rawBatch.length} صورة`);
-      finishBtn.textContent = `تم (${rawBatch.length})`;
-      if (rawBatch.length > 0) {
-        finishBtn.classList.remove('opacity-40', 'pointer-events-none');
-        strip.classList.remove('hidden');
-        strip.innerHTML = rawBatch.map((src, i) => `
-          <div class="relative shrink-0 w-12 h-16 rounded-lg overflow-hidden border border-teal-400">
-            <img src="${src}" class="w-full h-full object-cover" />
-            <span class="absolute top-0 right-0 bg-teal-600 text-white text-[9px] font-bold px-1">${i + 1}</span>
-            <button onclick="removeRawShot(${i})" class="absolute bottom-0 left-0 right-0 bg-black/70 text-rose-400 text-[9px] font-bold">حذف</button>
-          </div>
-        `).join('');
-      } else {
-        finishBtn.classList.add('opacity-40', 'pointer-events-none');
-        strip.classList.add('hidden'); strip.innerHTML = '';
-      }
-    }
-
-    function removeRawShot(idx) { rawBatch.splice(idx, 1); rawBatchAutoCorners.splice(idx, 1); updateCameraHint(); }
-
-    async function openCamera(mode = 'batch', addToDoc = false) {
-      exitSelectMode();
-      targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
-      rawBatch = []; rawBatchAutoCorners = []; croppedBatch = [];
-      setCameraMode(mode);
-      showView('camera');
-      ensureOpenCV();
-      try {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } } });
-        const v = document.getElementById('camera-video');
-        v.srcObject = stream;
-        v.onloadedmetadata = () => startLiveEdgeLoop();
-      } catch (e) {
-        alert('تعذر فتح الكاميرا. تأكد من الصلاحية أو استخدم استيراد الصور.');
-        closeCamera();
-      }
-    }
-
-    function switchCamera() {
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      stopStream();
-      openCamera(cameraMode, Boolean(targetDocIdForAdd));
-    }
-
-    function stopStream() {
-      stopLiveEdgeLoop();
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    }
-    function closeCamera() { stopStream(); rawBatch = []; rawBatchAutoCorners = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
-
-    function capturePhoto() {
-      const video = document.getElementById('camera-video');
-      if (!video.videoWidth) return;
-      const flash = document.getElementById('flash-effect');
-      flash.classList.remove('hidden');
-      setTimeout(() => flash.classList.add('hidden'), 100);
-      const c = document.createElement('canvas');
-      const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
-      c.width = Math.round(video.videoWidth * scale);
-      c.height = Math.round(video.videoHeight * scale);
-      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-      rawBatch.push(c.toDataURL('image/jpeg', 0.9));
-      rawBatchAutoCorners.push(lastDetectedQuad ? lastDetectedQuad.map(p => ({ x: p.x, y: p.y })) : null);
-      updateCameraHint();
-      if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
-    }
-
-    function handleBatchGallery(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      let loaded = 0;
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          rawBatch.push(e.target.result);
-          rawBatchAutoCorners.push(null);
-          if (++loaded === files.length) {
-            updateCameraHint();
-            if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-      event.target.value = '';
-    }
-
-    function handleFileUpload(event, addToDoc = false) {
-      exitSelectMode();
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
-      cameraMode = 'batch';
-      rawBatch = []; rawBatchAutoCorners = []; croppedBatch = [];
-      let loaded = 0;
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          rawBatch.push(e.target.result);
-          rawBatchAutoCorners.push(null);
-          if (++loaded === files.length) startCropQueue();
-        };
-        reader.readAsDataURL(file);
-      });
-      event.target.value = '';
-    }
-
-    function finishBatchCapture() { if (!rawBatch.length) return; stopStream(); croppedBatch = []; startCropQueue(); }
-
-    // ---- 4-POINT CROP ----
-    function startCropQueue() { cropQueueIndex = 0; loadCurrentCropItem(); }
-
-    function loadCurrentCropItem() {
-      document.getElementById('crop-title').textContent = cameraMode === 'id'
-        ? (cropQueueIndex === 0 ? 'قص وش البطاقة (1/2)' : 'قص ضهر البطاقة (2/2)')
-        : `قص الصورة (${cropQueueIndex + 1}/${rawBatch.length})`;
-      const img = new Image();
-      img.onload = () => {
-        cropSourceImg = img;
-        const autoPts = rawBatchAutoCorners[cropQueueIndex];
-        if (autoPts && autoPts.length === 4) {
-          cropPoints = autoPts.map(p => ({ x: p.x, y: p.y }));
-        } else {
-          cropPoints = cameraMode === 'id'
-            ? [{ x: 0.12, y: 0.25 }, { x: 0.88, y: 0.25 }, { x: 0.88, y: 0.75 }, { x: 0.12, y: 0.75 }]
-            : [{ x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 }, { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 }];
-        }
-        showView('crop');
-        setTimeout(drawCropView, 60);
-      };
-      img.src = rawBatch[cropQueueIndex];
-    }
-
-    function cancelCrop() { rawBatch = []; rawBatchAutoCorners = []; croppedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
-    function selectFullCrop() { cropPoints = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }]; drawCropView(); }
-
-    function rotateCropSource(deg) {
-      const c = document.createElement('canvas');
-      const ctx = c.getContext('2d');
-      c.width = cropSourceImg.height; c.height = cropSourceImg.width;
-      ctx.translate(c.width / 2, c.height / 2);
-      ctx.rotate(deg * Math.PI / 180);
-      ctx.drawImage(cropSourceImg, -cropSourceImg.width / 2, -cropSourceImg.height / 2);
-      rawBatch[cropQueueIndex] = c.toDataURL('image/jpeg', 0.9);
-      rawBatchAutoCorners[cropQueueIndex] = null;
-      loadCurrentCropItem();
-    }
-
-    function drawCropView() {
-      if (!cropSourceImg) return;
-      const canvas = document.getElementById('crop-canvas');
-      const overlay = document.getElementById('crop-overlay');
-      const container = document.getElementById('crop-container');
-      const scale = Math.min((container.clientWidth - 32) / cropSourceImg.width, (container.clientHeight - 32) / cropSourceImg.height);
-      const w = Math.round(cropSourceImg.width * scale);
-      const h = Math.round(cropSourceImg.height * scale);
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(cropSourceImg, 0, 0, w, h);
-      const rect = canvas.getBoundingClientRect();
-      const cRect = container.getBoundingClientRect();
-      const ox = rect.left - cRect.left, oy = rect.top - cRect.top;
-      const pts = cropPoints.map(p => ({ x: ox + p.x * w, y: oy + p.y * h }));
-      overlay.innerHTML = `<polygon points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" fill="rgba(20,184,166,0.2)" stroke="#14b8a6" stroke-width="2.5" />` +
-        pts.map((p, i) => `<circle data-i="${i}" cx="${p.x}" cy="${p.y}" r="15" fill="#14b8a6" stroke="#fff" stroke-width="3" class="handle pointer-events-auto" />`).join('');
-    }
-
-    document.getElementById('crop-container').addEventListener('pointerdown', e => {
-      if (e.target.dataset.i !== undefined) draggingIndex = parseInt(e.target.dataset.i, 10);
-    });
-    window.addEventListener('pointermove', e => {
-      if (draggingIndex === -1) return;
-      const r = document.getElementById('crop-canvas').getBoundingClientRect();
-      cropPoints[draggingIndex] = {
-        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
-      };
-      drawCropView();
-    });
-    window.addEventListener('pointerup', () => draggingIndex = -1);
-
-    function getCroppedDataUrl() {
-      const xs = cropPoints.map(p => p.x * cropSourceImg.width);
-      const ys = cropPoints.map(p => p.y * cropSourceImg.height);
-      const minX = Math.max(0, Math.min(...xs)), minY = Math.max(0, Math.min(...ys));
-      const maxX = Math.min(cropSourceImg.width, Math.max(...xs)), maxY = Math.min(cropSourceImg.height, Math.max(...ys));
-      const w = Math.max(80, Math.round(maxX - minX)), h = Math.max(80, Math.round(maxY - minY));
-      const scale = Math.min(1, 1400 / Math.max(w, h));
-      const out = document.createElement('canvas');
-      out.width = Math.round(w * scale); out.height = Math.round(h * scale);
-      out.getContext('2d').drawImage(cropSourceImg, minX, minY, w, h, 0, 0, out.width, out.height);
-      return out.toDataURL('image/jpeg', 0.92);
-    }
-
-    async function applyCropNext() {
-      croppedBatch.push(getCroppedDataUrl());
-      cropQueueIndex++;
-      if (cropQueueIndex < rawBatch.length) return loadCurrentCropItem();
-      rawBatch = (cameraMode === 'id' && croppedBatch.length >= 2)
-        ? [await mergeIdCardA4(croppedBatch[0], croppedBatch[1])]
-        : [...croppedBatch];
-      croppedBatch = [];
-      openBatchReview();
-    }
-
-    function mergeIdCardA4(frontUrl, backUrl) {
-      return new Promise(resolve => {
-        const img1 = new Image(), img2 = new Image();
-        let count = 0;
-        const done = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = 1240; canvas.height = 1754;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          const drawFit = (img, boxY, boxH) => {
-            const scale = Math.min(940 / img.width, boxH / img.height);
-            const dw = Math.round(img.width * scale), dh = Math.round(img.height * scale);
-            const dx = Math.round((canvas.width - dw) / 2), dy = Math.round(boxY + (boxH - dh) / 2);
-            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
-            ctx.strokeRect(dx - 2, dy - 2, dw + 4, dh + 4);
-            ctx.drawImage(img, dx, dy, dw, dh);
-          };
-          drawFit(img1, 180, 620);
-          drawFit(img2, 920, 620);
-          resolve(canvas.toDataURL('image/jpeg', 0.9));
-        };
-        img1.onload = () => { if (++count === 2) done(); };
-        img2.onload = () => { if (++count === 2) done(); };
-        img1.src = frontUrl; img2.src = backUrl;
-      });
-    }
-
-    // ---- BATCH REVIEW ----
-    function openBatchReview() {
-      batchFilter = cameraMode === 'id' ? 'lighten' : 'magic';
-      document.getElementById('btn-save-batch').textContent = targetDocIdForAdd ? 'إضافة لنفس الفولدر' : 'حفظ الكل';
-      showView('batch');
-      buildBatchFilterButtons();
-      applyBatchFilterAll();
-    }
-
-    function cancelBatch() { rawBatch = []; processedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
-
-    function buildBatchFilterButtons() {
-      const wrap = document.getElementById('batch-filter-buttons');
-      wrap.innerHTML = FILTERS.map(f => `<button onclick="batchFilter='${f.id}';buildBatchFilterButtons();applyBatchFilterAll();" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${batchFilter === f.id ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}">${f.name}</button>`).join('');
-    }
-
-    function applyFilterToDataUrl(url, filter) {
-      return new Promise(resolve => {
-        if (filter === 'original') return resolve(url);
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
-          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0, c.width, c.height);
-          const imgData = ctx.getImageData(0, 0, c.width, c.height);
-          const d = imgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            let r = d[i], g = d[i+1], b = d[i+2];
-            if (filter === 'lighten') { r = Math.min(255, r*1.1+14); g = Math.min(255, g*1.1+14); b = Math.min(255, b*1.1+14); }
-            else if (filter === 'magic') { r = Math.min(255, Math.max(0, (r-128)*1.35+145)); g = Math.min(255, Math.max(0, (g-128)*1.35+145)); b = Math.min(255, Math.max(0, (b-128)*1.35+145)); }
-            else if (filter === 'grayscale') { const v = 0.299*r+0.587*g+0.114*b; r=g=b=v; }
-            else if (filter === 'bw') { const v = 0.299*r+0.587*g+0.114*b; r=g=b=v>140?255:0; }
-            else if (filter === 'contrast') { r = Math.min(255, Math.max(0, (r-128)*1.6+128)); g = Math.min(255, Math.max(0, (g-128)*1.6+128)); b = Math.min(255, Math.max(0, (b-128)*1.6+128)); }
-            d[i]=r; d[i+1]=g; d[i+2]=b;
-          }
-          ctx.putImageData(imgData, 0, 0);
-          resolve(c.toDataURL('image/jpeg', 0.86));
-        };
-        img.src = url;
-      });
-    }
-
-    async function applyBatchFilterAll() {
-      const title = document.getElementById('batch-title');
-      title.textContent = `جاري المعالجة (${rawBatch.length})...`;
-      processedBatch = await Promise.all(rawBatch.map(url => applyFilterToDataUrl(url, batchFilter)));
-      title.textContent = `مراجعة الصور (${processedBatch.length})`;
-      document.getElementById('batch-grid').innerHTML = processedBatch.map((src, i) => `
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <img src="${src}" class="w-full h-44 object-contain bg-slate-50" />
-          <div class="p-2 flex justify-between text-xs text-slate-600 font-bold">
-            <span>صفحة ${i+1}</span>
-            <button onclick="rawBatch.splice(${i},1);if(!rawBatch.length)cancelBatch();else applyBatchFilterAll();" class="text-rose-500">حذف</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function saveBatchToDoc() {
-      if (!processedBatch.length) return;
-      if (targetDocIdForAdd) {
-        const doc = docs.find(d => d.id === targetDocIdForAdd);
-        if (doc) { doc.pages.push(...processedBatch); currentDocId = doc.id; showToast(`تمت إضافة ${processedBatch.length} صفحة إلى "${doc.title}"`); }
-      } else {
-        const id = 'doc_' + Date.now();
-        const prefix = cameraMode === 'id' ? 'ID Card ' : 'Gadscanner ';
-        docs.unshift({ id, title: prefix + new Date().toLocaleDateString('en-GB'), date: new Date().toLocaleDateString('ar-EG'), pages: [...processedBatch] });
-        currentDocId = id;
-        showToast(`تم حفظ المستند (${processedBatch.length} صفحة)`);
-      }
-      targetDocIdForAdd = null; rawBatch = []; rawBatchAutoCorners = []; processedBatch = [];
-      saveDocs(); openDocument(currentDocId);
-    }
-
-    // ---- DOCUMENT VIEWER + LONG-PRESS SELECT + REORDER ----
-    function closeDocument() { exitSelectMode(); currentDocId = null; targetDocIdForAdd = null; showView('home'); }
-
-    function updateSelectUI() {
-      document.getElementById('doc-normal-header').classList.toggle('hidden', selectMode);
-      document.getElementById('doc-select-header').classList.toggle('hidden', !selectMode);
-      if (selectMode) {
-        document.getElementById('select-count').textContent = `تم تحديد ${selectedIndices.size}`;
-        const doc = docs.find(d => d.id === currentDocId);
-        document.getElementById('btn-select-all').textContent = (doc && selectedIndices.size === doc.pages.length) ? 'إلغاء الكل' : 'الكل';
-      }
-    }
-
-    function exitSelectMode() { selectMode = false; selectedIndices.clear(); updateSelectUI(); if (currentDocId) renderDocPages(); }
-    function togglePageSelection(idx) {
-      if (selectedIndices.has(idx)) selectedIndices.delete(idx); else selectedIndices.add(idx);
-      if (!selectedIndices.size) selectMode = false;
-      updateSelectUI(); renderDocPages();
-    }
-    function toggleSelectAllPages() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
-      if (selectedIndices.size === doc.pages.length) { selectedIndices.clear(); selectMode = false; }
-      else selectedIndices = new Set(doc.pages.map((_, i) => i));
-      updateSelectUI(); renderDocPages();
-    }
-    function deleteSelectedPages() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc || !selectedIndices.size) return;
-      if (!confirm(`حذف ${selectedIndices.size} صفحة محددة؟`)) return;
-      doc.pages = doc.pages.filter((_, i) => !selectedIndices.has(i));
-      exitSelectMode();
-      if (!doc.pages.length) { docs = docs.filter(d => d.id !== currentDocId); saveDocs(); return closeDocument(); }
-      saveDocs(); renderDocPages();
-    }
-    function exportSelectedPDF() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc || !selectedIndices.size) return;
-      generatePdfFromPages(doc.pages.filter((_, i) => selectedIndices.has(i)), doc.title + '_محدد.pdf', 0.85);
-      exitSelectMode();
-    }
-
-    function movePage(idx, dir) {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
-      const target = idx + dir;
-      if (target < 0 || target >= doc.pages.length) return;
-      const tmp = doc.pages[idx]; doc.pages[idx] = doc.pages[target]; doc.pages[target] = tmp;
-      saveDocs(); renderDocPages();
-    }
-
-    function attachLongPress(card, idx) {
-      const start = (e) => {
-        if (e.target.closest('button') || e.target.closest('a')) return;
-        longPressTriggered = false; clearTimeout(longPressTimer);
-        longPressTimer = setTimeout(() => {
-          longPressTriggered = true; selectMode = true; selectedIndices.add(idx);
-          if (navigator.vibrate) navigator.vibrate(40);
-          updateSelectUI(); renderDocPages();
-        }, 450);
-      };
-      const cancel = () => clearTimeout(longPressTimer);
-      card.addEventListener('pointerdown', start);
-      card.addEventListener('pointerup', cancel);
-      card.addEventListener('pointerleave', cancel);
-      card.addEventListener('pointercancel', cancel);
-      card.addEventListener('contextmenu', e => e.preventDefault());
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button') || e.target.closest('a')) return;
-        if (longPressTriggered) { longPressTriggered = false; return; }
-        if (selectMode) togglePageSelection(idx);
-      });
-    }
-
-    function renderDocPages() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
-      const wrap = document.getElementById('doc-pages');
-      wrap.innerHTML = '';
-      doc.pages.forEach((src, i) => {
-        const isSel = selectedIndices.has(i);
-        const card = document.createElement('div');
-        card.className = `page-card relative bg-white rounded-xl overflow-hidden shadow-sm border-2 transition cursor-pointer ${isSel ? 'border-teal-500 ring-2 ring-teal-500/30' : 'border-slate-200'}`;
-        card.innerHTML = `
-          ${selectMode ? `<div class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full flex items-center justify-center border-2 ${isSel ? 'bg-teal-600 border-teal-300 text-white' : 'bg-white/80 border-slate-400'}">${isSel ? '✓' : ''}</div>` : ''}
-          <img src="${src}" class="w-full h-44 object-contain bg-slate-50 pointer-events-none" />
-          <div class="p-2 flex items-center justify-between text-[11px] font-bold text-slate-600">
-            <span>ص ${i + 1}</span>
-            <div class="flex items-center gap-1.5">
-              ${i > 0 ? `<button onclick="movePage(${i}, -1)" class="px-1 text-slate-500">→</button>` : ''}
-              ${i < doc.pages.length - 1 ? `<button onclick="movePage(${i}, 1)" class="px-1 text-slate-500">←</button>` : ''}
-              <a href="${src}" download="${doc.title}_${i+1}.jpg" class="text-teal-600">JPG</a>
-              <button onclick="deletePage(${i})" class="text-rose-500">حذف</button>
-            </div>
-          </div>
-        `;
-        attachLongPress(card, i);
-        wrap.appendChild(card);
-      });
-    }
-
-    function openDocument(id) {
-      currentDocId = id; selectMode = false; selectedIndices.clear();
-      const doc = docs.find(d => d.id === id); if (!doc) return showView('home');
-      document.getElementById('doc-title-input').value = doc.title;
-      updateSelectUI(); renderDocPages(); showView('doc');
-    }
-
-    function renameCurrentDoc(title) {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (doc && title.trim()) { doc.title = title.trim(); saveDocs(); }
-    }
-
-    function deletePage(idx) {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
-      doc.pages.splice(idx, 1);
-      if (!doc.pages.length) { docs = docs.filter(d => d.id !== currentDocId); saveDocs(); return closeDocument(); }
-      saveDocs(); renderDocPages();
-    }
-
-    // ---- SIGN, WATERMARK, COMPRESS PDF, PRINT ----
-    const signCanvas = document.getElementById('sign-canvas');
-    const sCtx = signCanvas.getContext('2d');
-    let signing = false;
-    signCanvas.addEventListener('pointerdown', e => { signing = true; const r = signCanvas.getBoundingClientRect(); sCtx.beginPath(); sCtx.moveTo((e.clientX-r.left)*(signCanvas.width/r.width), (e.clientY-r.top)*(signCanvas.height/r.height)); });
-    signCanvas.addEventListener('pointermove', e => { if (!signing) return; const r = signCanvas.getBoundingClientRect(); sCtx.lineWidth = 3; sCtx.lineCap = 'round'; sCtx.strokeStyle = '#0f172a'; sCtx.lineTo((e.clientX-r.left)*(signCanvas.width/r.width), (e.clientY-r.top)*(signCanvas.height/r.height)); sCtx.stroke(); });
-    window.addEventListener('pointerup', () => signing = false);
-
-    function openSignModal() { clearSignCanvas(); document.getElementById('modal-sign').classList.remove('hidden'); }
-    function closeSignModal() { document.getElementById('modal-sign').classList.add('hidden'); }
-    function clearSignCanvas() { sCtx.clearRect(0, 0, signCanvas.width, signCanvas.height); }
-
-    function applySignature() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc || !doc.pages.length) return;
-      const lastIdx = doc.pages.length - 1;
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
-        const sw = Math.round(img.width * 0.35), sh = Math.round(sw * (signCanvas.height / signCanvas.width));
-        ctx.drawImage(signCanvas, img.width - sw - 40, img.height - sh - 40, sw, sh);
-        doc.pages[lastIdx] = c.toDataURL('image/jpeg', 0.88);
-        saveDocs(); renderDocPages(); closeSignModal(); showToast('تمت إضافة التوقيع');
-      };
-      img.src = doc.pages[lastIdx];
-    }
-
-    function applyWatermarkPrompt() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc || !doc.pages.length) return;
-      const text = prompt('اكتب نص العلامة المائية:', 'صورة طبق الأصل');
-      if (!text) return;
-      Promise.all(doc.pages.map(url => new Promise(res => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-          const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
-          ctx.save(); ctx.translate(c.width/2, c.height/2); ctx.rotate(-Math.PI/6);
-          ctx.font = `bold ${Math.round(c.width/12)}px Cairo, sans-serif`;
-          ctx.fillStyle = 'rgba(13, 148, 136, 0.22)'; ctx.textAlign = 'center';
-          ctx.fillText(text, 0, 0); ctx.restore();
-          res(c.toDataURL('image/jpeg', 0.86));
-        };
-        img.src = url;
-      }))).then(updated => { doc.pages = updated; saveDocs(); renderDocPages(); showToast('تمت إضافة العلامة المائية'); });
-    }
-
-    function generatePdfFromPages(pages, filename, quality) {
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
-      const loadAndAdd = (i) => new Promise(res => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          const scale = quality < 0.6 ? 0.6 : 1;
-          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          const data = c.toDataURL('image/jpeg', quality);
-          if (i > 0) pdf.addPage();
-          pdf.addImage(data, 'JPEG', 5, 5, pageW - 10, pageH - 10, undefined, 'FAST');
-          res();
-        };
-        img.src = pages[i];
-      });
-      Promise.all(pages.map((_, i) => loadAndAdd(i))).then(() => {
-        pdf.save(filename);
-        showToast(quality < 0.6 ? 'تم تحميل PDF مضغوط' : 'تم تحميل PDF');
-      });
-    }
-
-    function exportCurrentDocPDF(quality = 0.85) {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc || !doc.pages.length) return;
-      generatePdfFromPages(doc.pages, `${doc.title}.pdf`, quality);
-    }
-
-    function printCurrentDoc() {
-      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
-      const area = document.getElementById('print-area');
-      area.innerHTML = doc.pages.map(src => `<img src="${src}" style="width:100%;page-break-after:always;" />`).join('');
-      area.classList.remove('hidden');
-      window.print();
-      area.classList.add('hidden');
-    }
-
-    renderLists();
-  </script>
+  <div id="modal-watermark" class="gs-modal hidden fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-4 space-y-3 text-sm">
+      <h3 class="text-sm font-extrabold text-slate-800">علامة مائية (على كل الصفحات)</h3>
+      <input id="wm-text" class="w-full bg-slate-100 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500/40" value="صورة طبق الأصل" />
+      <div class="grid grid-cols-2 gap-3 text-xs font-bold">
+        <label class="space-y-1"><span>اللون</span>
+          <select id="wm-color" class="w-full bg-slate-100 rounded-lg px-2 py-2">
+            <option value="#64748b">رمادي</option><option value="#0d9488">أخضر</option><option value="#dc2626">أحمر</option><option value="#1d4ed8">أزرق</option>
+          </select></label>
+        <label class="space-y-1"><span>الشكل</span>
+          <select id="wm-tile" class="w-full bg-slate-100 rounded-lg px-2 py-2"><option value="0">كلمة واحدة في النص</option><option value="1">متكرر على الصفحة</option></select></label>
+        <label class="space-y-1"><span>الشفافية</span><input id="wm-opacity" type="range" min="0.08" max="0.6" step="0.02" value="0.22" class="w-full accent-teal-600" /></label>
+        <label class="space-y-1"><span>الحجم</span><input id="wm-size" type="range" min="0.03" max="0.14" step="0.005" value="0.08" class="w-full accent-teal-600" /></label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="removeWatermark()" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">إزالة</button>
+        <button onclick="closeModal('modal-watermark')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">إلغاء</button>
+        <button onclick="applyWatermark()" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">تطبيق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-export" class="gs-modal hidden fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-4 space-y-3 text-sm">
+      <h3 class="text-sm font-extrabold text-slate-800">تصدير PDF <span id="ex-count" class="text-slate-400 font-bold"></span></h3>
+      <input id="ex-name" class="w-full bg-slate-100 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+      <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+        <label class="space-y-1"><span>المقاس</span>
+          <select id="ex-size" class="w-full bg-slate-100 rounded-lg px-2 py-2"><option value="a4">A4</option><option value="letter">Letter</option><option value="image">مقاس الصورة</option></select></label>
+        <label class="space-y-1"><span>الهوامش</span>
+          <select id="ex-margin" class="w-full bg-slate-100 rounded-lg px-2 py-2"><option value="none">بدون</option><option value="small">صغيرة</option><option value="normal">عادية</option></select></label>
+        <label class="space-y-1"><span>الجودة</span>
+          <select id="ex-quality" class="w-full bg-slate-100 rounded-lg px-2 py-2"><option value="high">عالية</option><option value="medium">متوسطة</option><option value="low">مضغوط</option></select></label>
+      </div>
+      <label class="block space-y-1 text-xs font-bold"><span>كلمة سر لفتح الملف (اختياري)</span>
+        <input id="ex-pass" type="password" autocomplete="new-password" class="w-full bg-slate-100 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500/40" placeholder="سيبها فاضية لو مش عايز قفل" /></label>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeModal('modal-export')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">إلغاء</button>
+        <button onclick="doExport('download')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">تحميل</button>
+        <button onclick="doExport('share')" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">مشاركة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-text" class="gs-modal hidden fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center">
+    <div class="safe-b bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-4 space-y-3 flex flex-col max-h-[90vh]">
+      <h3 id="text-title" class="text-sm font-extrabold text-slate-800">النص</h3>
+      <textarea id="text-body" dir="auto" class="flex-1 min-h-[40vh] w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm leading-relaxed focus:outline-none"></textarea>
+      <div id="text-actions" class="flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Busy & toast -->
+  <div id="busy" class="hidden fixed inset-0 z-[80] bg-slate-950/70 flex flex-col items-center justify-center gap-4">
+    <div class="spinner"></div>
+    <p id="busy-text" class="text-white text-sm font-bold px-6 text-center">جاري المعالجة...</p>
+  </div>
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-[90] bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center"></div>
+  <input id="hidden-ocr-input" type="file" accept="image/*" multiple class="hidden" onchange="handleImport(event, {after:'ocr'})" />
+  <div id="print-area"></div>
+
+  <script src="imaging.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
