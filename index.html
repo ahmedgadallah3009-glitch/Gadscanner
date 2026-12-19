@@ -19,6 +19,8 @@
       background: #0f172a;
       color: #f8fafc;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior: none;
     }
@@ -29,6 +31,9 @@
     }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .page-card {
+      touch-action: manipulation;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -134,7 +139,7 @@
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
       <button onclick="cancelBatch()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
       <span id="batch-title" class="text-sm font-bold text-white">مراجعة الصور (0)</span>
-      <button onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">حفظ الكل</button>
+      <button id="btn-save-batch" onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">حفظ الكل</button>
     </div>
 
     <div id="batch-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
@@ -145,10 +150,11 @@
     </div>
   </section>
 
-  <!-- VIEW 4: DOCUMENT VIEWER -->
+  <!-- VIEW 4: DOCUMENT VIEWER (WITH LONG-PRESS MULTI-SELECT) -->
   <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-950 flex flex-col">
-    <div class="glass border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
-      <button onclick="showView('home')" class="text-slate-200 p-2 rounded-lg bg-slate-800">
+    <!-- Normal header -->
+    <div id="doc-normal-header" class="glass border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+      <button onclick="closeDocument()" class="text-slate-200 p-2 rounded-lg bg-slate-800">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
       <input id="doc-title-input" class="flex-1 bg-transparent text-white font-bold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
@@ -156,10 +162,29 @@
         <span>تصدير PDF</span>
       </button>
     </div>
+
+    <!-- Selection Mode header -->
+    <div id="doc-select-header" class="hidden bg-teal-900/95 border-b border-teal-500/40 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button onclick="exitSelectMode()" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-900/60">إلغاء</button>
+        <span id="select-count" class="text-sm font-extrabold text-white">تم تحديد 0</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="toggleSelectAllPages()" id="btn-select-all" class="text-teal-200 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-900/50">الكل</button>
+        <button onclick="exportSelectedPDF()" class="bg-white text-teal-900 text-xs font-bold px-2.5 py-1.5 rounded-lg">PDF</button>
+        <button onclick="deleteSelectedPages()" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
+      </div>
+    </div>
+
+    <div class="px-4 pt-2 pb-0">
+      <p class="text-[11px] text-slate-400">اضغط ضغطة مطولة على أي صورة لتحديدها.</p>
+    </div>
+
     <div id="doc-pages" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
+
     <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around gap-2">
       <button onclick="openCamera('batch', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">
-        + تصوير صفحات
+        + إضافة صفحات لنفس الفولدر
       </button>
       <button onclick="openCamera('id', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 border border-teal-500/40 text-teal-300 font-bold text-xs py-3 rounded-xl">
         + بطاقة
@@ -171,6 +196,9 @@
     </div>
   </section>
 
+  <!-- Toast notification -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition"></div>
+
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -181,7 +209,13 @@
     const STORAGE_KEY = 'gadscanner_docs_v1';
     let docs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentDocId = null;
-    let addingToCurrentDoc = false;
+    let targetDocIdForAdd = null;
+
+    // Selection Mode state
+    let selectMode = false;
+    let selectedIndices = new Set();
+    let longPressTimer = null;
+    let longPressTriggered = false;
 
     let stream = null;
     let facingMode = 'environment';
@@ -200,6 +234,13 @@
       { id: 'contrast', name: 'تباين عالي' }
     ];
 
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
     function saveDocs() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
@@ -214,6 +255,13 @@
       });
       document.getElementById('view-' + view).classList.remove('hidden');
       if (view === 'home') renderHome();
+    }
+
+    function closeDocument() {
+      exitSelectMode();
+      currentDocId = null;
+      targetDocIdForAdd = null;
+      showView('home');
     }
 
     function renderHome() {
@@ -281,7 +329,9 @@
       if (cameraMode === 'id') {
         hint.textContent = rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة';
       } else {
-        hint.textContent = rawBatch.length === 0 ? 'صوّر عدة ورقات متتالية' : `تم التقاط ${rawBatch.length} صورة — كمّل أو اضغط تم`;
+        const targetDoc = targetDocIdForAdd ? docs.find(d => d.id === targetDocIdForAdd) : null;
+        const prefix = targetDoc ? `إضافة إلى "${targetDoc.title}" — ` : '';
+        hint.textContent = rawBatch.length === 0 ? `${prefix}صوّر عدة ورقات` : `${prefix}تم التقاط ${rawBatch.length} صورة`;
       }
 
       finishBtn.textContent = `تم (${rawBatch.length})`;
@@ -308,7 +358,8 @@
     }
 
     async function openCamera(mode = 'batch', addToDoc = false) {
-      addingToCurrentDoc = addToDoc;
+      exitSelectMode();
+      targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       rawBatch = [];
       setCameraMode(mode);
       showView('camera');
@@ -325,7 +376,7 @@
     function switchCamera() {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
       stopStream();
-      openCamera(cameraMode, addingToCurrentDoc);
+      openCamera(cameraMode, Boolean(targetDocIdForAdd));
     }
 
     function stopStream() {
@@ -335,7 +386,7 @@
     function closeCamera() {
       stopStream();
       rawBatch = [];
-      showView(addingToCurrentDoc && currentDocId ? 'doc' : 'home');
+      showView(targetDocIdForAdd ? 'doc' : 'home');
     }
 
     function capturePhoto() {
@@ -379,9 +430,10 @@
     }
 
     function handleFileUpload(event, addToDoc = false) {
+      exitSelectMode();
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
-      addingToCurrentDoc = addToDoc;
+      targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       cameraMode = 'batch';
       rawBatch = [];
       let loaded = 0;
@@ -438,6 +490,8 @@
 
     function openBatchReview() {
       batchFilter = 'magic';
+      const saveBtn = document.getElementById('btn-save-batch');
+      saveBtn.textContent = targetDocIdForAdd ? 'إضافة لنفس الفولدر' : 'حفظ الكل';
       showView('batch');
       buildBatchFilterButtons();
       applyBatchFilterAll();
@@ -446,7 +500,7 @@
     function cancelBatch() {
       rawBatch = [];
       processedBatch = [];
-      showView(addingToCurrentDoc && currentDocId ? 'doc' : 'home');
+      showView(targetDocIdForAdd ? 'doc' : 'home');
     }
 
     function buildBatchFilterButtons() {
@@ -532,33 +586,165 @@
 
     function saveBatchToDoc() {
       if (!processedBatch.length) return;
-      if (addingToCurrentDoc && currentDocId) {
-        const doc = docs.find(d => d.id === currentDocId);
-        if (doc) doc.pages.push(...processedBatch);
+      const count = processedBatch.length;
+      if (targetDocIdForAdd) {
+        const doc = docs.find(d => d.id === targetDocIdForAdd);
+        if (doc) {
+          doc.pages.push(...processedBatch);
+          currentDocId = doc.id;
+          showToast(`تمت إضافة ${count} صفحة إلى "${doc.title}"`);
+        }
       } else {
         const id = 'doc_' + Date.now();
         const dateStr = new Date().toLocaleDateString('ar-EG');
         docs.unshift({ id, title: `مستند ${docs.length + 1}`, date: dateStr, pages: [...processedBatch] });
         currentDocId = id;
+        showToast(`تم حفظ المستند (${count} صفحة)`);
       }
+      targetDocIdForAdd = null;
       rawBatch = [];
       processedBatch = [];
       saveDocs();
       openDocument(currentDocId);
     }
 
-    function openDocument(id) {
-      currentDocId = id;
-      const doc = docs.find(d => d.id === id);
-      if (!doc) return showView('home');
-      document.getElementById('doc-title-input').value = doc.title;
+    // ---- LONG-PRESS MULTI-SELECT LOGIC ----
+    function updateSelectUI() {
+      const normalHeader = document.getElementById('doc-normal-header');
+      const selectHeader = document.getElementById('doc-select-header');
+      const countEl = document.getElementById('select-count');
+      const selectAllBtn = document.getElementById('btn-select-all');
+      const doc = docs.find(d => d.id === currentDocId);
+      if (selectMode) {
+        normalHeader.classList.add('hidden');
+        selectHeader.classList.remove('hidden');
+        countEl.textContent = `تم تحديد ${selectedIndices.size}`;
+        selectAllBtn.textContent = (doc && selectedIndices.size === doc.pages.length) ? 'إلغاء الكل' : 'الكل';
+      } else {
+        selectHeader.classList.add('hidden');
+        normalHeader.classList.remove('hidden');
+      }
+    }
+
+    function exitSelectMode() {
+      selectMode = false;
+      selectedIndices.clear();
+      updateSelectUI();
+      if (currentDocId) renderDocPages();
+    }
+
+    function togglePageSelection(idx) {
+      if (selectedIndices.has(idx)) {
+        selectedIndices.delete(idx);
+      } else {
+        selectedIndices.add(idx);
+      }
+      if (selectedIndices.size === 0) {
+        selectMode = false;
+      }
+      updateSelectUI();
+      renderDocPages();
+    }
+
+    function toggleSelectAllPages() {
+      const doc = docs.find(d => d.id === currentDocId);
+      if (!doc) return;
+      if (selectedIndices.size === doc.pages.length) {
+        selectedIndices.clear();
+        selectMode = false;
+      } else {
+        selectedIndices = new Set(doc.pages.map((_, i) => i));
+      }
+      updateSelectUI();
+      renderDocPages();
+    }
+
+    function deleteSelectedPages() {
+      const doc = docs.find(d => d.id === currentDocId);
+      if (!doc || !selectedIndices.size) return;
+      if (!confirm(`هل تريد حذف ${selectedIndices.size} صورة محددة؟`)) return;
+      doc.pages = doc.pages.filter((_, i) => !selectedIndices.has(i));
+      exitSelectMode();
+      if (!doc.pages.length) {
+        docs = docs.filter(d => d.id !== currentDocId);
+        saveDocs();
+        return closeDocument();
+      }
+      saveDocs();
+      renderDocPages();
+      showToast('تم حذف الصور المحددة');
+    }
+
+    function exportSelectedPDF() {
+      const doc = docs.find(d => d.id === currentDocId);
+      if (!doc || !selectedIndices.size) return;
+      const pages = doc.pages.filter((_, i) => selectedIndices.has(i));
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      for (let i = 0; i < pages.length; i++) {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(pages[i], 'JPEG', 5, 5, pageW - 10, pageH - 10, undefined, 'FAST');
+      }
+      pdf.save(`${doc.title}_محدد.pdf`);
+      showToast(`تم تصدير ${pages.length} صفحة PDF`);
+      exitSelectMode();
+    }
+
+    function attachLongPress(card, idx) {
+      const start = (e) => {
+        if (e.target.closest('button') || e.target.closest('a')) return;
+        longPressTriggered = false;
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          selectMode = true;
+          selectedIndices.add(idx);
+          if (navigator.vibrate) navigator.vibrate(40);
+          updateSelectUI();
+          renderDocPages();
+        }, 450);
+      };
+      const cancel = () => clearTimeout(longPressTimer);
+
+      card.addEventListener('pointerdown', start);
+      card.addEventListener('pointerup', cancel);
+      card.addEventListener('pointerleave', cancel);
+      card.addEventListener('pointercancel', cancel);
+      card.addEventListener('contextmenu', e => e.preventDefault());
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('a')) return;
+        if (longPressTriggered) {
+          longPressTriggered = false;
+          return;
+        }
+        if (selectMode) {
+          togglePageSelection(idx);
+        }
+      });
+    }
+
+    function renderDocPages() {
+      const doc = docs.find(d => d.id === currentDocId);
+      if (!doc) return;
       const wrap = document.getElementById('doc-pages');
       wrap.innerHTML = '';
       doc.pages.forEach((src, i) => {
+        const isSelected = selectedIndices.has(i);
         const card = document.createElement('div');
-        card.className = 'bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col';
+        card.className = `page-card relative bg-slate-900 rounded-xl overflow-hidden flex flex-col border-2 transition cursor-pointer ${
+          isSelected ? 'border-teal-400 ring-2 ring-teal-500/40 scale-[0.98]' : 'border-slate-800'
+        }`;
         card.innerHTML = `
-          <img src="${src}" class="w-full h-44 object-cover bg-white" />
+          ${selectMode ? `
+            <div class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full flex items-center justify-center border-2 ${
+              isSelected ? 'bg-teal-500 border-teal-300 text-white' : 'bg-black/60 border-white/70'
+            }">
+              ${isSelected ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+            </div>
+          ` : ''}
+          <img src="${src}" class="w-full h-44 object-cover bg-white pointer-events-none" />
           <div class="p-2 flex items-center justify-between text-xs text-slate-300">
             <span>صفحة ${i + 1}</span>
             <div class="flex gap-2">
@@ -567,8 +753,20 @@
             </div>
           </div>
         `;
+        attachLongPress(card, i);
         wrap.appendChild(card);
       });
+    }
+
+    function openDocument(id) {
+      currentDocId = id;
+      selectMode = false;
+      selectedIndices.clear();
+      const doc = docs.find(d => d.id === id);
+      if (!doc) return showView('home');
+      document.getElementById('doc-title-input').value = doc.title;
+      updateSelectUI();
+      renderDocPages();
       showView('doc');
     }
 
@@ -584,10 +782,10 @@
       if (!doc.pages.length) {
         docs = docs.filter(d => d.id !== currentDocId);
         saveDocs();
-        return showView('home');
+        return closeDocument();
       }
       saveDocs();
-      openDocument(currentDocId);
+      renderDocPages();
     }
 
     async function exportCurrentDocPDF() {
