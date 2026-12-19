@@ -40,7 +40,6 @@
   <!-- MAIN APP SHELL (Home / Files / Tools) -->
   <div id="app-shell" class="flex-1 flex flex-col pb-24">
 
-    <!-- Top Search Header -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center gap-3">
       <div class="relative flex-1">
         <input id="search-input" type="text" placeholder="ابحث في المستندات..."
@@ -54,7 +53,6 @@
 
     <!-- TAB 1: HOME -->
     <main id="tab-home" class="flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-5">
-      <!-- Quick Tools Grid (CamScanner Style) -->
       <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
         <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
           <button onclick="openCamera('batch', false)" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
@@ -88,7 +86,6 @@
         </div>
       </section>
 
-      <!-- Recents -->
       <section>
         <div class="flex items-center justify-between mb-3 px-1">
           <h2 class="text-base font-extrabold text-slate-800">الأخيرة</h2>
@@ -173,7 +170,7 @@
       </section>
     </main>
 
-    <!-- Floating Camera Button (CamScanner Style) -->
+    <!-- Floating Camera Button -->
     <button onclick="openCamera('batch', false)" class="fixed bottom-16 left-5 z-30 w-14 h-14 rounded-full bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-600/40 flex items-center justify-center active:scale-95 transition">
       <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
@@ -198,7 +195,7 @@
     </nav>
   </div>
 
-  <!-- VIEW: CAMERA -->
+  <!-- VIEW: CAMERA WITH LIVE OPENCV EDGE SENSOR -->
   <section id="view-camera" class="hidden fixed inset-0 z-40 bg-black flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 bg-black/80">
       <button onclick="closeCamera()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800/80">إلغاء</button>
@@ -210,10 +207,13 @@
     <div class="flex items-center justify-center gap-2 py-2 bg-black/80">
       <button id="mode-batch" onclick="setCameraMode('batch')" class="px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white">مستند (متتابع)</button>
       <button id="mode-id" onclick="setCameraMode('id')" class="px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">بطاقة (وش وضهر)</button>
+      <span id="cv-status" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300">جاري تحميل المستشعر...</span>
     </div>
-    <div class="flex-1 relative overflow-hidden flex items-center justify-center">
+    <div id="camera-stage" class="flex-1 relative overflow-hidden flex items-center justify-center bg-black">
       <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
-      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/70 rounded-2xl pointer-events-none transition-all"></div>
+      <!-- Live edge-detection SVG overlay -->
+      <svg id="live-edge-svg" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/40 rounded-2xl pointer-events-none transition-all"></div>
       <div id="flash-effect" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
     </div>
     <div class="bg-black/90 pt-3 pb-6 px-4 flex flex-col gap-3">
@@ -236,7 +236,7 @@
       <span id="crop-title" class="text-sm font-bold text-white">قص وتحديد الحواف</span>
       <button onclick="applyCropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">التالي</button>
     </div>
-    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">اسحب الـ 4 نقط على زوايا البطاقة أو الورقة لإزالة الخلفية.</p>
+    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">النقط اتحددت تلقائياً — عدّلها لو احتجت لإزالة الخلفية.</p>
     <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
       <canvas id="crop-canvas" class="max-w-full max-h-full block rounded-md"></canvas>
       <svg id="crop-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
@@ -284,7 +284,6 @@
       </div>
     </div>
 
-    <!-- Doc Mini Toolbar -->
     <div class="bg-white border-b border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto hide-scrollbar text-[11px] font-bold text-slate-700">
       <button onclick="openSignModal()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">توقيع</button>
       <button onclick="applyWatermarkPrompt()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">علامة مائية</button>
@@ -320,10 +319,7 @@
     </div>
   </div>
 
-  <!-- PRINT AREA -->
   <div id="print-area" class="hidden"></div>
-
-  <!-- TOAST -->
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
 
   <script>
@@ -347,6 +343,7 @@
     let facingMode = 'environment';
     let cameraMode = 'batch';
     let rawBatch = [];
+    let rawBatchAutoCorners = []; // stores detected quad per captured shot
     let croppedBatch = [];
     let processedBatch = [];
     let batchFilter = 'magic';
@@ -355,6 +352,132 @@
     let cropSourceImg = null;
     let cropPoints = [];
     let draggingIndex = -1;
+
+    // ---- OPENCV.JS LIVE SENSOR STATE ----
+    let cvLoaded = false;
+    let cvLoading = false;
+    let edgeDetectTimer = null;
+    let lastDetectedQuad = null; // normalized 4 points [{x,y}...]
+    const procCanvas = document.createElement('canvas');
+
+    function ensureOpenCV() {
+      const badge = document.getElementById('cv-status');
+      if (cvLoaded) {
+        badge.textContent = 'المستشعر نشط';
+        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
+        return;
+      }
+      if (cvLoading) return;
+      cvLoading = true;
+      badge.textContent = 'جاري تحميل المستشعر...';
+      badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300';
+      const s = document.createElement('script');
+      s.src = 'https://docs.opencv.org/4.8.0/opencv.js';
+      s.async = true;
+      s.onload = () => {
+        if (window.cv && cv.getBuildInformation) {
+          cvLoaded = true; cvLoading = false;
+          badge.textContent = 'المستشعر نشط';
+          badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
+        } else if (window.cv) {
+          cv['onRuntimeInitialized'] = () => {
+            cvLoaded = true; cvLoading = false;
+            badge.textContent = 'المستشعر نشط';
+            badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-600/80 text-white';
+          };
+        }
+      };
+      s.onerror = () => {
+        cvLoading = false;
+        badge.textContent = 'وضع القص اليدوي';
+        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
+      };
+      document.head.appendChild(s);
+    }
+
+    function orderQuad(pts) {
+      // pts: array of 4 {x,y}
+      const sum = pts.map(p => p.x + p.y);
+      const diff = pts.map(p => p.y - p.x);
+      return [
+        pts[sum.indexOf(Math.min(...sum))],   // top-left
+        pts[diff.indexOf(Math.min(...diff))], // top-right
+        pts[sum.indexOf(Math.max(...sum))],   // bottom-right
+        pts[diff.indexOf(Math.max(...diff))]  // bottom-left
+      ];
+    }
+
+    function startLiveEdgeLoop() {
+      stopLiveEdgeLoop();
+      const video = document.getElementById('camera-video');
+      const svg = document.getElementById('live-edge-svg');
+      edgeDetectTimer = setInterval(() => {
+        if (!cvLoaded || !video.videoWidth || !video.videoHeight) return;
+        try {
+          const w = 320;
+          const h = Math.round((video.videoHeight / video.videoWidth) * w);
+          procCanvas.width = w; procCanvas.height = h;
+          const ctx = procCanvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0, w, h);
+
+          const src = cv.imread(procCanvas);
+          const gray = new cv.Mat();
+          cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+          cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
+          cv.Canny(gray, gray, 60, 180);
+
+          const contours = new cv.MatVector();
+          const hierarchy = new cv.Mat();
+          cv.findContours(gray, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+
+          let bestArea = w * h * 0.12; // min 12% of frame
+          let bestQuad = null;
+
+          for (let i = 0; i < contours.size(); i++) {
+            const cnt = contours.get(i);
+            const area = cv.contourArea(cnt);
+            if (area > bestArea) {
+              const peri = cv.arcLength(cnt, true);
+              const approx = new cv.Mat();
+              cv.approxPolyDP(cnt, approx, 0.02 * peri, true);
+              if (approx.rows === 4 && cv.isContourConvex(approx)) {
+                bestArea = area;
+                const d = approx.data32S;
+                bestQuad = [
+                  { x: d[0] / w, y: d[1] / h },
+                  { x: d[2] / w, y: d[3] / h },
+                  { x: d[4] / w, y: d[5] / h },
+                  { x: d[6] / w, y: d[7] / h }
+                ];
+              }
+              approx.delete();
+            }
+            cnt.delete();
+          }
+
+          src.delete(); gray.delete(); contours.delete(); hierarchy.delete();
+
+          if (bestQuad) {
+            lastDetectedQuad = orderQuad(bestQuad);
+            const sw = svg.clientWidth, sh = svg.clientHeight;
+            const ptsStr = lastDetectedQuad.map(p => `${p.x * sw},${p.y * sh}`).join(' ');
+            svg.innerHTML = `<polygon points="${ptsStr}" fill="rgba(20,184,166,0.22)" stroke="#2dd4bf" stroke-width="3" />`;
+          } else {
+            lastDetectedQuad = null;
+            svg.innerHTML = '';
+          }
+        } catch (err) {
+          // ignore frame errors
+        }
+      }, 280);
+    }
+
+    function stopLiveEdgeLoop() {
+      if (edgeDetectTimer) { clearInterval(edgeDetectTimer); edgeDetectTimer = null; }
+      const svg = document.getElementById('live-edge-svg');
+      if (svg) svg.innerHTML = '';
+      lastDetectedQuad = null;
+    }
 
     const FILTERS = [
       { id: 'original', name: 'أصلي' },
@@ -391,13 +514,8 @@
       ['home', 'files', 'tools'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById('nav-' + t);
-        if (t === tab) {
-          nav.classList.add('text-teal-600');
-          nav.classList.remove('text-slate-400');
-        } else {
-          nav.classList.remove('text-teal-600');
-          nav.classList.add('text-slate-400');
-        }
+        if (t === tab) { nav.classList.add('text-teal-600'); nav.classList.remove('text-slate-400'); }
+        else { nav.classList.remove('text-teal-600'); nav.classList.add('text-slate-400'); }
       });
       renderLists();
     }
@@ -428,12 +546,8 @@
       const recents = document.getElementById('home-recents');
       const filesList = document.getElementById('files-list');
       const empty = document.getElementById('home-empty');
-      recents.innerHTML = '';
-      filesList.innerHTML = '';
-      if (!filtered.length) {
-        empty.classList.remove('hidden');
-        return;
-      }
+      recents.innerHTML = ''; filesList.innerHTML = '';
+      if (!filtered.length) { empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
       filtered.slice(0, 6).forEach(d => recents.appendChild(makeDocRow(d)));
       filtered.forEach(d => filesList.appendChild(makeDocRow(d)));
@@ -443,26 +557,19 @@
     function deleteDoc(id) {
       if (!confirm('حذف هذا المستند؟')) return;
       docs = docs.filter(d => d.id !== id);
-      saveDocs();
-      renderLists();
+      saveDocs(); renderLists();
     }
 
     function openToolDocPicker(tool) {
       if (!docs.length) return showToast('لا توجد مستندات بعد — صوّر مستنداً أولاً');
       if (tool === 'merge') {
         if (docs.length < 2) return showToast('تحتاج مستندين على الأقل للدمج');
-        const names = docs.map((d, i) => `${i + 1}: ${d.title}`).join('
-');
-        const a = parseInt(prompt('اختر رقم المستند الأول:
-' + names), 10) - 1;
-        const b = parseInt(prompt('اختر رقم المستند الثاني:
-' + names), 10) - 1;
+        const names = docs.map((d, i) => `${i + 1}: ${d.title}`).join('\n');
+        const a = parseInt(prompt('اختر رقم المستند الأول:\n' + names), 10) - 1;
+        const b = parseInt(prompt('اختر رقم المستند الثاني:\n' + names), 10) - 1;
         if (docs[a] && docs[b] && a !== b) {
           docs[a].pages.push(...docs[b].pages);
-          docs.splice(b, 1);
-          saveDocs();
-          renderLists();
-          showToast('تم دمج الملفين بنجاح');
+          docs.splice(b, 1); saveDocs(); renderLists(); showToast('تم دمج الملفين بنجاح');
         }
         return;
       }
@@ -481,11 +588,11 @@
       if (mode === 'batch') {
         btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
         btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute inset-8 border-2 border-teal-400/70 rounded-2xl pointer-events-none transition-all';
+        frame.className = 'absolute inset-8 border-2 border-teal-400/40 rounded-2xl pointer-events-none transition-all';
       } else {
         btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
         btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.586/1] border-2 border-amber-400/80 rounded-2xl pointer-events-none transition-all';
+        frame.className = 'absolute left-6 right-6 top-1/2 -translate-y-1/2 aspect-[1.586/1] border-2 border-amber-400/50 rounded-2xl pointer-events-none transition-all';
       }
       updateCameraHint();
     }
@@ -496,7 +603,7 @@
       const finishBtn = document.getElementById('btn-finish-batch');
       hint.textContent = cameraMode === 'id'
         ? (rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة')
-        : (rawBatch.length === 0 ? 'صوّر عدة ورقات' : `تم التقاط ${rawBatch.length} صورة`);
+        : (rawBatch.length === 0 ? 'وجّه الكاميرا على الورقة' : `تم التقاط ${rawBatch.length} صورة`);
       finishBtn.textContent = `تم (${rawBatch.length})`;
       if (rawBatch.length > 0) {
         finishBtn.classList.remove('opacity-40', 'pointer-events-none');
@@ -510,23 +617,25 @@
         `).join('');
       } else {
         finishBtn.classList.add('opacity-40', 'pointer-events-none');
-        strip.classList.add('hidden');
-        strip.innerHTML = '';
+        strip.classList.add('hidden'); strip.innerHTML = '';
       }
     }
 
-    function removeRawShot(idx) { rawBatch.splice(idx, 1); updateCameraHint(); }
+    function removeRawShot(idx) { rawBatch.splice(idx, 1); rawBatchAutoCorners.splice(idx, 1); updateCameraHint(); }
 
     async function openCamera(mode = 'batch', addToDoc = false) {
       exitSelectMode();
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
-      rawBatch = []; croppedBatch = [];
+      rawBatch = []; rawBatchAutoCorners = []; croppedBatch = [];
       setCameraMode(mode);
       showView('camera');
+      ensureOpenCV();
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } } });
-        document.getElementById('camera-video').srcObject = stream;
+        const v = document.getElementById('camera-video');
+        v.srcObject = stream;
+        v.onloadedmetadata = () => startLiveEdgeLoop();
       } catch (e) {
         alert('تعذر فتح الكاميرا. تأكد من الصلاحية أو استخدم استيراد الصور.');
         closeCamera();
@@ -539,8 +648,11 @@
       openCamera(cameraMode, Boolean(targetDocIdForAdd));
     }
 
-    function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
-    function closeCamera() { stopStream(); rawBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
+    function stopStream() {
+      stopLiveEdgeLoop();
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    }
+    function closeCamera() { stopStream(); rawBatch = []; rawBatchAutoCorners = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
 
     function capturePhoto() {
       const video = document.getElementById('camera-video');
@@ -554,6 +666,7 @@
       c.height = Math.round(video.videoHeight * scale);
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawBatch.push(c.toDataURL('image/jpeg', 0.9));
+      rawBatchAutoCorners.push(lastDetectedQuad ? lastDetectedQuad.map(p => ({ x: p.x, y: p.y })) : null);
       updateCameraHint();
       if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
     }
@@ -566,6 +679,7 @@
         const reader = new FileReader();
         reader.onload = e => {
           rawBatch.push(e.target.result);
+          rawBatchAutoCorners.push(null);
           if (++loaded === files.length) {
             updateCameraHint();
             if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
@@ -582,12 +696,13 @@
       if (!files.length) return;
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       cameraMode = 'batch';
-      rawBatch = []; croppedBatch = [];
+      rawBatch = []; rawBatchAutoCorners = []; croppedBatch = [];
       let loaded = 0;
       files.forEach(file => {
         const reader = new FileReader();
         reader.onload = e => {
           rawBatch.push(e.target.result);
+          rawBatchAutoCorners.push(null);
           if (++loaded === files.length) startCropQueue();
         };
         reader.readAsDataURL(file);
@@ -607,16 +722,21 @@
       const img = new Image();
       img.onload = () => {
         cropSourceImg = img;
-        cropPoints = cameraMode === 'id'
-          ? [{ x: 0.12, y: 0.25 }, { x: 0.88, y: 0.25 }, { x: 0.88, y: 0.75 }, { x: 0.12, y: 0.75 }]
-          : [{ x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 }, { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 }];
+        const autoPts = rawBatchAutoCorners[cropQueueIndex];
+        if (autoPts && autoPts.length === 4) {
+          cropPoints = autoPts.map(p => ({ x: p.x, y: p.y }));
+        } else {
+          cropPoints = cameraMode === 'id'
+            ? [{ x: 0.12, y: 0.25 }, { x: 0.88, y: 0.25 }, { x: 0.88, y: 0.75 }, { x: 0.12, y: 0.75 }]
+            : [{ x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 }, { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 }];
+        }
         showView('crop');
         setTimeout(drawCropView, 60);
       };
       img.src = rawBatch[cropQueueIndex];
     }
 
-    function cancelCrop() { rawBatch = []; croppedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
+    function cancelCrop() { rawBatch = []; rawBatchAutoCorners = []; croppedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
     function selectFullCrop() { cropPoints = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }]; drawCropView(); }
 
     function rotateCropSource(deg) {
@@ -627,6 +747,7 @@
       ctx.rotate(deg * Math.PI / 180);
       ctx.drawImage(cropSourceImg, -cropSourceImg.width / 2, -cropSourceImg.height / 2);
       rawBatch[cropQueueIndex] = c.toDataURL('image/jpeg', 0.9);
+      rawBatchAutoCorners[cropQueueIndex] = null;
       loadCurrentCropItem();
     }
 
@@ -786,9 +907,8 @@
         currentDocId = id;
         showToast(`تم حفظ المستند (${processedBatch.length} صفحة)`);
       }
-      targetDocIdForAdd = null; rawBatch = []; processedBatch = [];
-      saveDocs();
-      openDocument(currentDocId);
+      targetDocIdForAdd = null; rawBatch = []; rawBatchAutoCorners = []; processedBatch = [];
+      saveDocs(); openDocument(currentDocId);
     }
 
     // ---- DOCUMENT VIEWER + LONG-PRESS SELECT + REORDER ----
@@ -841,8 +961,7 @@
     function attachLongPress(card, idx) {
       const start = (e) => {
         if (e.target.closest('button') || e.target.closest('a')) return;
-        longPressTriggered = false;
-        clearTimeout(longPressTimer);
+        longPressTriggered = false; clearTimeout(longPressTimer);
         longPressTimer = setTimeout(() => {
           longPressTriggered = true; selectMode = true; selectedIndices.add(idx);
           if (navigator.vibrate) navigator.vibrate(40);
