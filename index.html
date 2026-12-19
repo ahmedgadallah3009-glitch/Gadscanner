@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Gadscanner" />
-  <title>Gadscanner - سكانر المستندات</title>
+  <title>Gadscanner</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,213 +16,315 @@
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
     body {
       font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: #f8fafc;
+      color: #0f172a;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior: none;
     }
-    .glass {
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
     .hide-scrollbar::-webkit-scrollbar { display: none; }
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .page-card { touch-action: manipulation; }
     .handle { touch-action: none; cursor: move; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: fixed; inset: 0; background: #fff; }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-  <!-- HEADER -->
-  <header class="glass sticky top-0 z-30 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <img src="icon-192.png" alt="Gadscanner" class="w-9 h-9 rounded-xl border border-teal-500/40 shadow-md" />
-      <div>
-        <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Gadscanner</h1>
-        <p class="text-[11px] text-teal-400 font-semibold mt-0.5">سكانر المستندات الذكي</p>
+  <!-- MAIN APP SHELL (Home / Files / Tools) -->
+  <div id="app-shell" class="flex-1 flex flex-col pb-24">
+
+    <!-- Top Search Header -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center gap-3">
+      <div class="relative flex-1">
+        <input id="search-input" type="text" placeholder="ابحث في المستندات..."
+          class="w-full bg-slate-100 rounded-full py-2 pr-10 pl-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+        <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
       </div>
-    </div>
-  </header>
+      <img src="icon-192.png" alt="Gadscanner" class="w-9 h-9 rounded-xl shadow-sm border border-teal-100" />
+    </header>
 
-  <!-- VIEW 1: HOME / DOCUMENTS LIST -->
-  <main id="view-home" class="flex-1 flex flex-col p-4 pb-28 max-w-3xl w-full mx-auto">
-    <div class="relative mb-4">
-      <input id="search-input" type="text" placeholder="ابحث في المستندات..."
-        class="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl py-2.5 pr-10 pl-4 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-teal-500" />
-      <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
+    <!-- TAB 1: HOME -->
+    <main id="tab-home" class="flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-5">
+      <!-- Quick Tools Grid (CamScanner Style) -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+          <button onclick="openCamera('batch', false)" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2m10 0h2a1 1 0 001-1v-2M7 12h10"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700 leading-tight">سكان ذكي</span>
+          </button>
+
+          <button onclick="openCamera('id', false)" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 10h4m-4 4h2m5-3h3m-3 3h3"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700 leading-tight">بطاقة</span>
+          </button>
+
+          <label class="cursor-pointer flex flex-col items-center gap-1.5 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700 leading-tight">استيراد صور</span>
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
+          </label>
+
+          <button onclick="switchTab('tools')" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700 leading-tight">كل الأدوات</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Recents -->
+      <section>
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="text-base font-extrabold text-slate-800">الأخيرة</h2>
+          <button onclick="switchTab('files')" class="text-xs font-bold text-teal-600">عرض الكل</button>
+        </div>
+        <div id="home-recents" class="space-y-2.5"></div>
+        <div id="home-empty" class="hidden bg-white rounded-2xl border border-slate-100 p-8 text-center">
+          <p class="text-sm font-bold text-slate-700">لا توجد مستندات بعد</p>
+          <p class="text-xs text-slate-400 mt-1">اضغط زر الكاميرا الأخضر بالأسفل لبدء التصوير</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: FILES -->
+    <main id="tab-files" class="hidden flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-3">
+      <h2 class="text-lg font-extrabold text-slate-800 px-1">كل الملفات</h2>
+      <div id="files-list" class="space-y-2.5"></div>
+    </main>
+
+    <!-- TAB 3: TOOLS -->
+    <main id="tab-tools" class="hidden flex-1 px-4 pt-4 max-w-3xl w-full mx-auto space-y-5">
+      <h2 class="text-lg font-extrabold text-slate-800 px-1">الأدوات</h2>
+
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h3 class="text-xs font-extrabold text-slate-400 mb-3">المسح الضوئي</h3>
+        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+          <button onclick="openCamera('batch', false)" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">تصوير متتابع</span>
+          </button>
+
+          <button onclick="openCamera('id', false)" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 10h4m-4 4h2m5-3h3m-3 3h3"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">بطاقة A4</span>
+          </button>
+
+          <label class="cursor-pointer flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">استيراد صور</span>
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
+          </label>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h3 class="text-xs font-extrabold text-slate-400 mb-3">التعديل والملفات</h3>
+        <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+          <button onclick="openToolDocPicker('sign')" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536 8 16l1-5z"/><path stroke-linecap="round" d="M4 20h16"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">توقيع</span>
+          </button>
+
+          <button onclick="openToolDocPicker('watermark')" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">علامة مائية</span>
+          </button>
+
+          <button onclick="openToolDocPicker('merge')" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">دمج ملفات</span>
+          </button>
+
+          <button onclick="openToolDocPicker('compress')" class="flex flex-col items-center gap-1.5">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 14h6m0 0v6m0-6l-7 7m17-11h-6m0 0V4m0 6l7-7"/></svg>
+            </div>
+            <span class="text-[11px] font-bold text-slate-700">ضغط PDF</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Camera Button (CamScanner Style) -->
+    <button onclick="openCamera('batch', false)" class="fixed bottom-16 left-5 z-30 w-14 h-14 rounded-full bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-600/40 flex items-center justify-center active:scale-95 transition">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+        <circle cx="12" cy="13" r="3"/>
       </svg>
-    </div>
+    </button>
 
-    <div id="docs-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    <div id="empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center py-16 px-6">
-      <div class="w-20 h-20 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4 text-teal-400">
-        <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2m10 0h2a1 1 0 001-1v-2M7 12h10"/>
-        </svg>
-      </div>
-      <h2 class="text-lg font-bold text-white mb-1">لا توجد مستندات بعد</h2>
-      <p class="text-sm text-slate-400 max-w-xs">صوّر كذا ورقة ورا بعض في وضع التصوير المتتابع، أو اختار وضع البطاقة.</p>
-    </div>
-
-    <!-- Floating Action Buttons -->
-    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2.5 z-20">
-      <button onclick="openCamera('batch', false)" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-500 active:scale-95 transition text-white font-bold px-5 py-3.5 rounded-full shadow-lg shadow-teal-900/50 whitespace-nowrap">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-          <circle cx="12" cy="13" r="3"/>
-        </svg>
-        تصوير متتابع
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-slate-200 px-6 py-2 flex items-center justify-around">
+      <button id="nav-home" onclick="switchTab('home')" class="flex flex-col items-center gap-0.5 text-teal-600">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span class="text-[11px] font-bold">الرئيسية</span>
       </button>
-      <button onclick="openCamera('id', false)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-teal-500/40 active:scale-95 transition text-teal-300 font-bold px-4 py-3.5 rounded-full shadow-lg whitespace-nowrap">
-        بطاقة
+      <button id="nav-files" onclick="switchTab('files')" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+        <span class="text-[11px] font-bold">الملفات</span>
       </button>
-      <label class="cursor-pointer flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-400 shadow-lg active:scale-95 transition shrink-0" title="استيراد صور متعددة">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-        </svg>
-        <input id="file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, false)" />
-      </label>
-    </div>
-  </main>
+      <button id="nav-tools" onclick="switchTab('tools')" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[11px] font-bold">الأدوات</span>
+      </button>
+    </nav>
+  </div>
 
-  <!-- VIEW 2: CAMERA (BATCH & ID CARD) -->
+  <!-- VIEW: CAMERA -->
   <section id="view-camera" class="hidden fixed inset-0 z-40 bg-black flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 bg-black/80">
       <button onclick="closeCamera()" class="text-white text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800/80">إلغاء</button>
       <span id="camera-hint" class="text-sm font-bold text-teal-400">صوّر عدة ورقات متتالية</span>
-      <button onclick="switchCamera()" class="text-white p-2 rounded-lg bg-slate-800/80" title="تبديل الكاميرا">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-        </svg>
+      <button onclick="switchCamera()" class="text-white p-2 rounded-lg bg-slate-800/80">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
       </button>
     </div>
-
-    <div class="flex items-center justify-center gap-2 py-2 bg-black/80 border-b border-slate-800/80">
+    <div class="flex items-center justify-center gap-2 py-2 bg-black/80">
       <button id="mode-batch" onclick="setCameraMode('batch')" class="px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white">مستند (متتابع)</button>
       <button id="mode-id" onclick="setCameraMode('id')" class="px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">بطاقة (وش وضهر)</button>
     </div>
-
     <div class="flex-1 relative overflow-hidden flex items-center justify-center">
       <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
-      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/60 rounded-2xl pointer-events-none transition-all"></div>
+      <div id="camera-frame" class="absolute inset-8 border-2 border-teal-400/70 rounded-2xl pointer-events-none transition-all"></div>
       <div id="flash-effect" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
     </div>
-
     <div class="bg-black/90 pt-3 pb-6 px-4 flex flex-col gap-3">
       <div id="batch-strip" class="hidden flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
-
       <div class="flex items-center justify-between px-2">
         <label class="cursor-pointer w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-white shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-          </svg>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
           <input type="file" accept="image/*" multiple class="hidden" onchange="handleBatchGallery(event)" />
         </label>
-
         <button onclick="capturePhoto()" class="w-16 h-16 rounded-full border-4 border-white bg-teal-500 active:scale-90 transition shadow-lg shrink-0"></button>
-
-        <button id="btn-finish-batch" onclick="finishBatchCapture()" class="min-w-[76px] px-3 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold opacity-40 pointer-events-none transition">
-          تم (0)
-        </button>
+        <button id="btn-finish-batch" onclick="finishBatchCapture()" class="min-w-[76px] px-3 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold opacity-40 pointer-events-none transition">تم (0)</button>
       </div>
     </div>
   </section>
 
-  <!-- VIEW 2.5: 4-POINT PERSPECTIVE CROP (SHAPED FOR ID CARDS & DOCS) -->
+  <!-- VIEW: 4-POINT CROP -->
   <section id="view-crop" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
       <button onclick="cancelCrop()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
       <span id="crop-title" class="text-sm font-bold text-white">قص وتحديد الحواف</span>
-      <button onclick="applyCropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">التالي</button>
+      <button onclick="applyCropNext()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">التالي</button>
     </div>
-    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">اسحب الـ 4 نقط على زوايا البطاقة أو الورقة بالظبط عشان يشيل الخلفية.</p>
+    <p class="text-[11px] text-slate-400 text-center pt-2 px-4">اسحب الـ 4 نقط على زوايا البطاقة أو الورقة لإزالة الخلفية.</p>
     <div id="crop-container" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
       <canvas id="crop-canvas" class="max-w-full max-h-full block rounded-md"></canvas>
       <svg id="crop-overlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
     </div>
     <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around">
-      <button onclick="rotateCropSource(-90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-        تدوير يسار
-      </button>
-      <button onclick="selectFullCrop()" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-        الصورة كاملة
-      </button>
-      <button onclick="rotateCropSource(90)" class="flex flex-col items-center text-xs text-slate-300 gap-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
-        تدوير يمين
-      </button>
+      <button onclick="rotateCropSource(-90)" class="text-xs text-slate-300 font-bold">تدوير يسار</button>
+      <button onclick="selectFullCrop()" class="text-xs text-teal-400 font-bold">الصورة كاملة</button>
+      <button onclick="rotateCropSource(90)" class="text-xs text-slate-300 font-bold">تدوير يمين</button>
     </div>
   </section>
 
-  <!-- VIEW 3: BATCH REVIEW & FILTER ALL -->
-  <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-      <button onclick="cancelBatch()" class="text-slate-300 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800">إلغاء</button>
-      <span id="batch-title" class="text-sm font-bold text-white">مراجعة الصور (0)</span>
-      <button id="btn-save-batch" onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500">حفظ الكل</button>
+  <!-- VIEW: BATCH REVIEW -->
+  <section id="view-batch" class="hidden fixed inset-0 z-40 bg-slate-50 flex flex-col">
+    <div class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <button onclick="cancelBatch()" class="text-slate-600 text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-100">إلغاء</button>
+      <span id="batch-title" class="text-sm font-extrabold text-slate-800">مراجعة الصور (0)</span>
+      <button id="btn-save-batch" onclick="saveBatchToDoc()" class="text-white text-sm font-bold px-4 py-1.5 rounded-lg bg-teal-600">حفظ الكل</button>
     </div>
-
     <div id="batch-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
-
-    <div class="bg-slate-900 border-t border-slate-800 p-3 space-y-2.5">
-      <p class="text-[11px] text-slate-400 font-semibold px-1">تطبيق فلتر على كل الصور دفعة واحدة:</p>
+    <div class="bg-white border-t border-slate-200 p-3 space-y-2">
+      <p class="text-[11px] text-slate-500 font-bold px-1">تطبيق فلتر على الكل:</p>
       <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1" id="batch-filter-buttons"></div>
     </div>
   </section>
 
-  <!-- VIEW 4: DOCUMENT VIEWER (WITH LONG-PRESS MULTI-SELECT) -->
-  <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-950 flex flex-col">
-    <div id="doc-normal-header" class="glass border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
-      <button onclick="closeDocument()" class="text-slate-200 p-2 rounded-lg bg-slate-800">
+  <!-- VIEW: DOCUMENT VIEWER -->
+  <section id="view-doc" class="hidden fixed inset-0 z-30 bg-slate-50 flex flex-col">
+    <div id="doc-normal-header" class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+      <button onclick="closeDocument()" class="text-slate-700 p-2 rounded-lg bg-slate-100">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
-      <input id="doc-title-input" class="flex-1 bg-transparent text-white font-bold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
-      <button onclick="exportCurrentDocPDF()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-        <span>تصدير PDF</span>
-      </button>
+      <input id="doc-title-input" class="flex-1 bg-transparent text-slate-900 font-extrabold text-base focus:outline-none focus:border-b border-teal-500 px-1" onchange="renameCurrentDoc(this.value)" />
+      <button onclick="exportCurrentDocPDF(0.85)" class="bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">PDF</button>
     </div>
 
-    <div id="doc-select-header" class="hidden bg-teal-900/95 border-b border-teal-500/40 px-4 py-3 flex items-center justify-between gap-2">
+    <div id="doc-select-header" class="hidden bg-teal-600 px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <button onclick="exitSelectMode()" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-900/60">إلغاء</button>
+        <button onclick="exitSelectMode()" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-black/20">إلغاء</button>
         <span id="select-count" class="text-sm font-extrabold text-white">تم تحديد 0</span>
       </div>
       <div class="flex items-center gap-1.5">
-        <button onclick="toggleSelectAllPages()" id="btn-select-all" class="text-teal-200 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-900/50">الكل</button>
-        <button onclick="exportSelectedPDF()" class="bg-white text-teal-900 text-xs font-bold px-2.5 py-1.5 rounded-lg">PDF</button>
-        <button onclick="deleteSelectedPages()" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
+        <button onclick="toggleSelectAllPages()" id="btn-select-all" class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg bg-black/20">الكل</button>
+        <button onclick="exportSelectedPDF()" class="bg-white text-teal-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">PDF</button>
+        <button onclick="deleteSelectedPages()" class="bg-rose-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">حذف</button>
       </div>
     </div>
 
-    <div class="px-4 pt-2 pb-0">
-      <p class="text-[11px] text-slate-400">اضغط ضغطة مطولة على أي صورة لتحديدها.</p>
+    <!-- Doc Mini Toolbar -->
+    <div class="bg-white border-b border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto hide-scrollbar text-[11px] font-bold text-slate-700">
+      <button onclick="openSignModal()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">توقيع</button>
+      <button onclick="applyWatermarkPrompt()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">علامة مائية</button>
+      <button onclick="exportCurrentDocPDF(0.45)" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">ضغط PDF</button>
+      <button onclick="printCurrentDoc()" class="px-3 py-1.5 rounded-full bg-slate-100 whitespace-nowrap">طباعة</button>
     </div>
 
+    <p class="text-[11px] text-slate-400 px-4 pt-2">اضغط ضغطة مطولة على أي صورة لتحديدها، أو استخدم الأسهم لإعادة الترتيب.</p>
     <div id="doc-pages" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start"></div>
 
-    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex items-center justify-around gap-2">
-      <button onclick="openCamera('batch', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">
-        + إضافة صفحات لنفس الفولدر
-      </button>
-      <button onclick="openCamera('id', true)" class="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 border border-teal-500/40 text-teal-300 font-bold text-xs py-3 rounded-xl">
-        + بطاقة
-      </button>
-      <label class="cursor-pointer flex-1 flex items-center justify-center gap-1.5 bg-slate-800 text-slate-200 font-bold text-xs py-3 rounded-xl">
+    <div class="bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-around gap-2">
+      <button onclick="openCamera('batch', true)" class="flex-1 bg-teal-600 text-white font-bold text-xs py-3 rounded-xl">+ إضافة صفحات</button>
+      <button onclick="openCamera('id', true)" class="flex-1 bg-teal-50 text-teal-700 font-bold text-xs py-3 rounded-xl">+ بطاقة</button>
+      <label class="cursor-pointer flex-1 text-center bg-slate-100 text-slate-700 font-bold text-xs py-3 rounded-xl">
         استيراد صور
         <input type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event, true)" />
       </label>
     </div>
   </section>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition"></div>
+  <!-- SIGN MODAL -->
+  <div id="modal-sign" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-4 space-y-3">
+      <h3 class="text-sm font-extrabold text-slate-800">ارسم توقيعك (يُضاف على آخر صفحة)</h3>
+      <canvas id="sign-canvas" width="340" height="180" class="w-full border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none"></canvas>
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="clearSignCanvas()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">مسح</button>
+        <div class="flex gap-2">
+          <button onclick="closeSignModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+          <button onclick="applySignature()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">إضافة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -244,13 +346,11 @@
     let stream = null;
     let facingMode = 'environment';
     let cameraMode = 'batch';
-
     let rawBatch = [];
     let croppedBatch = [];
     let processedBatch = [];
     let batchFilter = 'magic';
 
-    // Crop queue state
     let cropQueueIndex = 0;
     let cropSourceImg = null;
     let cropPoints = [];
@@ -269,71 +369,107 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2400);
+      setTimeout(() => t.classList.add('hidden'), 2200);
     }
 
     function saveDocs() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
-      } catch (e) {
-        alert('مساحة التخزين المحلية ممتلئة! صدّر المستندات القديمة إلى PDF ثم احذفها.');
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(docs)); }
+      catch (e) { alert('المساحة ممتلئة! صدّر المستندات القديمة إلى PDF ثم احذفها.'); }
     }
 
     function showView(view) {
-      ['view-home', 'view-camera', 'view-crop', 'view-batch', 'view-doc'].forEach(id => {
+      const inShell = (view === 'home');
+      document.getElementById('app-shell').classList.toggle('hidden', !inShell);
+      ['view-camera', 'view-crop', 'view-batch', 'view-doc'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
-      document.getElementById('view-' + view).classList.remove('hidden');
-      if (view === 'home') renderHome();
+      if (!inShell) document.getElementById('view-' + view).classList.remove('hidden');
+      if (inShell) renderLists();
     }
 
-    function closeDocument() {
-      exitSelectMode();
-      currentDocId = null;
-      targetDocIdForAdd = null;
-      showView('home');
+    function switchTab(tab) {
+      ['home', 'files', 'tools'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        if (t === tab) {
+          nav.classList.add('text-teal-600');
+          nav.classList.remove('text-slate-400');
+        } else {
+          nav.classList.remove('text-teal-600');
+          nav.classList.add('text-slate-400');
+        }
+      });
+      renderLists();
     }
 
-    function renderHome() {
+    function makeDocRow(doc) {
+      const thumb = doc.pages[0] || '';
+      const row = document.createElement('div');
+      row.className = 'bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-3 active:scale-[0.99] transition cursor-pointer';
+      row.onclick = () => openDocument(doc.id);
+      row.innerHTML = `
+        <div class="w-14 h-18 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200 flex items-center justify-center">
+          ${thumb ? `<img src="${thumb}" class="w-14 h-16 object-contain bg-white" />` : ''}
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="font-bold text-sm text-slate-800 truncate">${doc.title}</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">${doc.date}  |  ${doc.pages.length} صفحة</p>
+        </div>
+        <button onclick="event.stopPropagation(); deleteDoc('${doc.id}')" class="p-2 text-slate-400 hover:text-rose-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0V5a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      `;
+      return row;
+    }
+
+    function renderLists() {
       const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-      const list = document.getElementById('docs-list');
-      const empty = document.getElementById('empty-state');
       const filtered = docs.filter(d => d.title.toLowerCase().includes(q));
-      list.innerHTML = '';
+      const recents = document.getElementById('home-recents');
+      const filesList = document.getElementById('files-list');
+      const empty = document.getElementById('home-empty');
+      recents.innerHTML = '';
+      filesList.innerHTML = '';
       if (!filtered.length) {
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
-      filtered.forEach(doc => {
-        const thumb = doc.pages[0] || '';
-        const card = document.createElement('div');
-        card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center gap-3 hover:border-teal-600/60 transition cursor-pointer';
-        card.onclick = () => openDocument(doc.id);
-        card.innerHTML = `
-          <div class="w-16 h-20 rounded-xl bg-slate-800 overflow-hidden shrink-0 border border-slate-700">
-            ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" />` : ''}
-          </div>
-          <div class="flex-1 min-w-0">
-            <h3 class="font-bold text-white truncate">${doc.title}</h3>
-            <p class="text-xs text-slate-400 mt-1">${doc.pages.length} صفحة • ${doc.date}</p>
-          </div>
-          <button onclick="event.stopPropagation(); deleteDoc('${doc.id}')" class="p-2 text-slate-400 hover:text-rose-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0V5a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-          </button>
-        `;
-        list.appendChild(card);
-      });
+      filtered.slice(0, 6).forEach(d => recents.appendChild(makeDocRow(d)));
+      filtered.forEach(d => filesList.appendChild(makeDocRow(d)));
     }
-
-    document.getElementById('search-input').addEventListener('input', renderHome);
+    document.getElementById('search-input').addEventListener('input', renderLists);
 
     function deleteDoc(id) {
-      if (!confirm('هل تريد حذف هذا المستند نهائياً؟')) return;
+      if (!confirm('حذف هذا المستند؟')) return;
       docs = docs.filter(d => d.id !== id);
       saveDocs();
-      renderHome();
+      renderLists();
+    }
+
+    function openToolDocPicker(tool) {
+      if (!docs.length) return showToast('لا توجد مستندات بعد — صوّر مستنداً أولاً');
+      if (tool === 'merge') {
+        if (docs.length < 2) return showToast('تحتاج مستندين على الأقل للدمج');
+        const names = docs.map((d, i) => `${i + 1}: ${d.title}`).join('
+');
+        const a = parseInt(prompt('اختر رقم المستند الأول:
+' + names), 10) - 1;
+        const b = parseInt(prompt('اختر رقم المستند الثاني:
+' + names), 10) - 1;
+        if (docs[a] && docs[b] && a !== b) {
+          docs[a].pages.push(...docs[b].pages);
+          docs.splice(b, 1);
+          saveDocs();
+          renderLists();
+          showToast('تم دمج الملفين بنجاح');
+        }
+        return;
+      }
+      openDocument(docs[0].id);
+      if (tool === 'sign') openSignModal();
+      if (tool === 'watermark') applyWatermarkPrompt();
+      if (tool === 'compress') exportCurrentDocPDF(0.45);
     }
 
     // ---- CAMERA ----
@@ -345,7 +481,7 @@
       if (mode === 'batch') {
         btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
         btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
-        frame.className = 'absolute inset-8 border-2 border-teal-400/60 rounded-2xl pointer-events-none transition-all';
+        frame.className = 'absolute inset-8 border-2 border-teal-400/70 rounded-2xl pointer-events-none transition-all';
       } else {
         btnId.className = 'px-4 py-1 rounded-full text-xs font-bold bg-teal-600 text-white';
         btnBatch.className = 'px-4 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
@@ -358,22 +494,17 @@
       const hint = document.getElementById('camera-hint');
       const strip = document.getElementById('batch-strip');
       const finishBtn = document.getElementById('btn-finish-batch');
-      if (cameraMode === 'id') {
-        hint.textContent = rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة';
-      } else {
-        const targetDoc = targetDocIdForAdd ? docs.find(d => d.id === targetDocIdForAdd) : null;
-        const prefix = targetDoc ? `إضافة إلى "${targetDoc.title}" — ` : '';
-        hint.textContent = rawBatch.length === 0 ? `${prefix}صوّر عدة ورقات` : `${prefix}تم التقاط ${rawBatch.length} صورة`;
-      }
-
+      hint.textContent = cameraMode === 'id'
+        ? (rawBatch.length === 0 ? 'صوّر وش البطاقة' : 'صوّر ضهر البطاقة')
+        : (rawBatch.length === 0 ? 'صوّر عدة ورقات' : `تم التقاط ${rawBatch.length} صورة`);
       finishBtn.textContent = `تم (${rawBatch.length})`;
       if (rawBatch.length > 0) {
         finishBtn.classList.remove('opacity-40', 'pointer-events-none');
         strip.classList.remove('hidden');
         strip.innerHTML = rawBatch.map((src, i) => `
-          <div class="relative shrink-0 w-12 h-16 rounded-lg overflow-hidden border border-teal-400/70">
+          <div class="relative shrink-0 w-12 h-16 rounded-lg overflow-hidden border border-teal-400">
             <img src="${src}" class="w-full h-full object-cover" />
-            <span class="absolute top-0 right-0 bg-teal-600 text-white text-[9px] font-bold px-1 rounded-bl">${i + 1}</span>
+            <span class="absolute top-0 right-0 bg-teal-600 text-white text-[9px] font-bold px-1">${i + 1}</span>
             <button onclick="removeRawShot(${i})" class="absolute bottom-0 left-0 right-0 bg-black/70 text-rose-400 text-[9px] font-bold">حذف</button>
           </div>
         `).join('');
@@ -384,16 +515,12 @@
       }
     }
 
-    function removeRawShot(idx) {
-      rawBatch.splice(idx, 1);
-      updateCameraHint();
-    }
+    function removeRawShot(idx) { rawBatch.splice(idx, 1); updateCameraHint(); }
 
     async function openCamera(mode = 'batch', addToDoc = false) {
       exitSelectMode();
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
-      rawBatch = [];
-      croppedBatch = [];
+      rawBatch = []; croppedBatch = [];
       setCameraMode(mode);
       showView('camera');
       try {
@@ -401,7 +528,7 @@
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } } });
         document.getElementById('camera-video').srcObject = stream;
       } catch (e) {
-        alert('تعذر فتح الكاميرا. تأكد من إعطاء الصلاحية أو استخدم زر استيراد صور.');
+        alert('تعذر فتح الكاميرا. تأكد من الصلاحية أو استخدم استيراد الصور.');
         closeCamera();
       }
     }
@@ -412,35 +539,23 @@
       openCamera(cameraMode, Boolean(targetDocIdForAdd));
     }
 
-    function stopStream() {
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    }
-
-    function closeCamera() {
-      stopStream();
-      rawBatch = [];
-      showView(targetDocIdForAdd ? 'doc' : 'home');
-    }
+    function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+    function closeCamera() { stopStream(); rawBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
 
     function capturePhoto() {
       const video = document.getElementById('camera-video');
       if (!video.videoWidth) return;
       const flash = document.getElementById('flash-effect');
       flash.classList.remove('hidden');
-      setTimeout(() => flash.classList.add('hidden'), 120);
-
+      setTimeout(() => flash.classList.add('hidden'), 100);
       const c = document.createElement('canvas');
-      const maxDim = 1600;
-      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
       c.width = Math.round(video.videoWidth * scale);
       c.height = Math.round(video.videoHeight * scale);
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawBatch.push(c.toDataURL('image/jpeg', 0.9));
       updateCameraHint();
-
-      if (cameraMode === 'id' && rawBatch.length >= 2) {
-        finishBatchCapture();
-      }
+      if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
     }
 
     function handleBatchGallery(event) {
@@ -451,8 +566,7 @@
         const reader = new FileReader();
         reader.onload = e => {
           rawBatch.push(e.target.result);
-          loaded++;
-          if (loaded === files.length) {
+          if (++loaded === files.length) {
             updateCameraHint();
             if (cameraMode === 'id' && rawBatch.length >= 2) finishBatchCapture();
           }
@@ -468,86 +582,47 @@
       if (!files.length) return;
       targetDocIdForAdd = (addToDoc && currentDocId) ? currentDocId : null;
       cameraMode = 'batch';
-      rawBatch = [];
-      croppedBatch = [];
+      rawBatch = []; croppedBatch = [];
       let loaded = 0;
       files.forEach(file => {
         const reader = new FileReader();
         reader.onload = e => {
           rawBatch.push(e.target.result);
-          loaded++;
-          if (loaded === files.length) startCropQueue();
+          if (++loaded === files.length) startCropQueue();
         };
         reader.readAsDataURL(file);
       });
       event.target.value = '';
     }
 
-    function finishBatchCapture() {
-      if (!rawBatch.length) return;
-      stopStream();
-      croppedBatch = [];
-      startCropQueue();
-    }
+    function finishBatchCapture() { if (!rawBatch.length) return; stopStream(); croppedBatch = []; startCropQueue(); }
 
-    // ---- 4-POINT CROP QUEUE (FOR ID CARD & DOCUMENTS) ----
-    function startCropQueue() {
-      cropQueueIndex = 0;
-      loadCurrentCropItem();
-    }
+    // ---- 4-POINT CROP ----
+    function startCropQueue() { cropQueueIndex = 0; loadCurrentCropItem(); }
 
     function loadCurrentCropItem() {
-      const title = document.getElementById('crop-title');
-      if (cameraMode === 'id') {
-        title.textContent = cropQueueIndex === 0 ? 'قص وش البطاقة (1/2)' : 'قص ضهر البطاقة (2/2)';
-      } else {
-        title.textContent = `قص الصورة (${cropQueueIndex + 1}/${rawBatch.length})`;
-      }
+      document.getElementById('crop-title').textContent = cameraMode === 'id'
+        ? (cropQueueIndex === 0 ? 'قص وش البطاقة (1/2)' : 'قص ضهر البطاقة (2/2)')
+        : `قص الصورة (${cropQueueIndex + 1}/${rawBatch.length})`;
       const img = new Image();
       img.onload = () => {
         cropSourceImg = img;
-        if (cameraMode === 'id') {
-          cropPoints = [
-            { x: 0.12, y: 0.25 },
-            { x: 0.88, y: 0.25 },
-            { x: 0.88, y: 0.75 },
-            { x: 0.12, y: 0.75 }
-          ];
-        } else {
-          cropPoints = [
-            { x: 0.06, y: 0.06 },
-            { x: 0.94, y: 0.06 },
-            { x: 0.94, y: 0.94 },
-            { x: 0.06, y: 0.94 }
-          ];
-        }
+        cropPoints = cameraMode === 'id'
+          ? [{ x: 0.12, y: 0.25 }, { x: 0.88, y: 0.25 }, { x: 0.88, y: 0.75 }, { x: 0.12, y: 0.75 }]
+          : [{ x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 }, { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 }];
         showView('crop');
         setTimeout(drawCropView, 60);
       };
       img.src = rawBatch[cropQueueIndex];
     }
 
-    function cancelCrop() {
-      rawBatch = [];
-      croppedBatch = [];
-      showView(targetDocIdForAdd ? 'doc' : 'home');
-    }
-
-    function selectFullCrop() {
-      cropPoints = [
-        { x: 0.01, y: 0.01 },
-        { x: 0.99, y: 0.01 },
-        { x: 0.99, y: 0.99 },
-        { x: 0.01, y: 0.99 }
-      ];
-      drawCropView();
-    }
+    function cancelCrop() { rawBatch = []; croppedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
+    function selectFullCrop() { cropPoints = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }]; drawCropView(); }
 
     function rotateCropSource(deg) {
       const c = document.createElement('canvas');
       const ctx = c.getContext('2d');
-      c.width = cropSourceImg.height;
-      c.height = cropSourceImg.width;
+      c.width = cropSourceImg.height; c.height = cropSourceImg.width;
       ctx.translate(c.width / 2, c.height / 2);
       ctx.rotate(deg * Math.PI / 180);
       ctx.drawImage(cropSourceImg, -cropSourceImg.width / 2, -cropSourceImg.height / 2);
@@ -560,64 +635,42 @@
       const canvas = document.getElementById('crop-canvas');
       const overlay = document.getElementById('crop-overlay');
       const container = document.getElementById('crop-container');
-      const cw = container.clientWidth - 32;
-      const ch = container.clientHeight - 32;
-      const scale = Math.min(cw / cropSourceImg.width, ch / cropSourceImg.height);
+      const scale = Math.min((container.clientWidth - 32) / cropSourceImg.width, (container.clientHeight - 32) / cropSourceImg.height);
       const w = Math.round(cropSourceImg.width * scale);
       const h = Math.round(cropSourceImg.height * scale);
-      canvas.width = w;
-      canvas.height = h;
+      canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(cropSourceImg, 0, 0, w, h);
-
       const rect = canvas.getBoundingClientRect();
       const cRect = container.getBoundingClientRect();
-      const ox = rect.left - cRect.left;
-      const oy = rect.top - cRect.top;
-
+      const ox = rect.left - cRect.left, oy = rect.top - cRect.top;
       const pts = cropPoints.map(p => ({ x: ox + p.x * w, y: oy + p.y * h }));
-      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
-      overlay.innerHTML = `
-        <polygon points="${poly}" fill="rgba(20,184,166,0.2)" stroke="#14b8a6" stroke-width="2.5" />
-        ${pts.map((p, i) => `<circle data-i="${i}" cx="${p.x}" cy="${p.y}" r="15" fill="#14b8a6" stroke="#ffffff" stroke-width="3" class="handle pointer-events-auto" />`).join('')}
-      `;
+      overlay.innerHTML = `<polygon points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" fill="rgba(20,184,166,0.2)" stroke="#14b8a6" stroke-width="2.5" />` +
+        pts.map((p, i) => `<circle data-i="${i}" cx="${p.x}" cy="${p.y}" r="15" fill="#14b8a6" stroke="#fff" stroke-width="3" class="handle pointer-events-auto" />`).join('');
     }
 
-    const cropContainer = document.getElementById('crop-container');
-    function getCropPointerPos(e) {
-      const t = e.touches ? e.touches[0] : e;
-      const canvas = document.getElementById('crop-canvas');
-      const r = canvas.getBoundingClientRect();
-      return {
-        x: Math.max(0, Math.min(1, (t.clientX - r.left) / r.width)),
-        y: Math.max(0, Math.min(1, (t.clientY - r.top) / r.height))
-      };
-    }
-    cropContainer.addEventListener('pointerdown', e => {
+    document.getElementById('crop-container').addEventListener('pointerdown', e => {
       if (e.target.dataset.i !== undefined) draggingIndex = parseInt(e.target.dataset.i, 10);
     });
     window.addEventListener('pointermove', e => {
       if (draggingIndex === -1) return;
-      cropPoints[draggingIndex] = getCropPointerPos(e);
+      const r = document.getElementById('crop-canvas').getBoundingClientRect();
+      cropPoints[draggingIndex] = {
+        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+      };
       drawCropView();
     });
     window.addEventListener('pointerup', () => draggingIndex = -1);
 
-    // Simple bounding-quad perspective crop that preserves aspect ratio
     function getCroppedDataUrl() {
       const xs = cropPoints.map(p => p.x * cropSourceImg.width);
       const ys = cropPoints.map(p => p.y * cropSourceImg.height);
-      const minX = Math.max(0, Math.min(...xs));
-      const minY = Math.max(0, Math.min(...ys));
-      const maxX = Math.min(cropSourceImg.width, Math.max(...xs));
-      const maxY = Math.min(cropSourceImg.height, Math.max(...ys));
-      const w = Math.max(80, Math.round(maxX - minX));
-      const h = Math.max(80, Math.round(maxY - minY));
-
-      const maxDim = 1400;
-      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const minX = Math.max(0, Math.min(...xs)), minY = Math.max(0, Math.min(...ys));
+      const maxX = Math.min(cropSourceImg.width, Math.max(...xs)), maxY = Math.min(cropSourceImg.height, Math.max(...ys));
+      const w = Math.max(80, Math.round(maxX - minX)), h = Math.max(80, Math.round(maxY - minY));
+      const scale = Math.min(1, 1400 / Math.max(w, h));
       const out = document.createElement('canvas');
-      out.width = Math.round(w * scale);
-      out.height = Math.round(h * scale);
+      out.width = Math.round(w * scale); out.height = Math.round(h * scale);
       out.getContext('2d').drawImage(cropSourceImg, minX, minY, w, h, 0, 0, out.width, out.height);
       return out.toDataURL('image/jpeg', 0.92);
     }
@@ -625,87 +678,56 @@
     async function applyCropNext() {
       croppedBatch.push(getCroppedDataUrl());
       cropQueueIndex++;
-      if (cropQueueIndex < rawBatch.length) {
-        loadCurrentCropItem();
-      } else {
-        // Done cropping all items
-        if (cameraMode === 'id' && croppedBatch.length >= 2) {
-          const merged = await mergeIdCardA4(croppedBatch[0], croppedBatch[1]);
-          rawBatch = [merged];
-        } else {
-          rawBatch = [...croppedBatch];
-        }
-        croppedBatch = [];
-        openBatchReview();
-      }
+      if (cropQueueIndex < rawBatch.length) return loadCurrentCropItem();
+      rawBatch = (cameraMode === 'id' && croppedBatch.length >= 2)
+        ? [await mergeIdCardA4(croppedBatch[0], croppedBatch[1])]
+        : [...croppedBatch];
+      croppedBatch = [];
+      openBatchReview();
     }
 
-    // Properly proportional ID Card merger on white A4 page (NO stretching!)
     function mergeIdCardA4(frontUrl, backUrl) {
       return new Promise(resolve => {
-        const img1 = new Image();
-        const img2 = new Image();
+        const img1 = new Image(), img2 = new Image();
         let count = 0;
         const done = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = 1240;
-          canvas.height = 1754;
+          canvas.width = 1240; canvas.height = 1754;
           const ctx = canvas.getContext('2d');
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
-
           const drawFit = (img, boxY, boxH) => {
-            const boxW = 940;
-            const scale = Math.min(boxW / img.width, boxH / img.height);
-            const dw = Math.round(img.width * scale);
-            const dh = Math.round(img.height * scale);
-            const dx = Math.round((canvas.width - dw) / 2);
-            const dy = Math.round(boxY + (boxH - dh) / 2);
-
-            // Subtle soft border around card like CamScanner
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 3;
+            const scale = Math.min(940 / img.width, boxH / img.height);
+            const dw = Math.round(img.width * scale), dh = Math.round(img.height * scale);
+            const dx = Math.round((canvas.width - dw) / 2), dy = Math.round(boxY + (boxH - dh) / 2);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
             ctx.strokeRect(dx - 2, dy - 2, dw + 4, dh + 4);
             ctx.drawImage(img, dx, dy, dw, dh);
           };
-
           drawFit(img1, 180, 620);
           drawFit(img2, 920, 620);
           resolve(canvas.toDataURL('image/jpeg', 0.9));
         };
         img1.onload = () => { if (++count === 2) done(); };
         img2.onload = () => { if (++count === 2) done(); };
-        img1.src = frontUrl;
-        img2.src = backUrl;
+        img1.src = frontUrl; img2.src = backUrl;
       });
     }
 
-    // ---- BATCH REVIEW & FILTER ALL ----
+    // ---- BATCH REVIEW ----
     function openBatchReview() {
       batchFilter = cameraMode === 'id' ? 'lighten' : 'magic';
-      const saveBtn = document.getElementById('btn-save-batch');
-      saveBtn.textContent = targetDocIdForAdd ? 'إضافة لنفس الفولدر' : 'حفظ الكل';
+      document.getElementById('btn-save-batch').textContent = targetDocIdForAdd ? 'إضافة لنفس الفولدر' : 'حفظ الكل';
       showView('batch');
       buildBatchFilterButtons();
       applyBatchFilterAll();
     }
 
-    function cancelBatch() {
-      rawBatch = [];
-      processedBatch = [];
-      showView(targetDocIdForAdd ? 'doc' : 'home');
-    }
+    function cancelBatch() { rawBatch = []; processedBatch = []; showView(targetDocIdForAdd ? 'doc' : 'home'); }
 
     function buildBatchFilterButtons() {
       const wrap = document.getElementById('batch-filter-buttons');
-      wrap.innerHTML = '';
-      FILTERS.forEach(f => {
-        const b = document.createElement('button');
-        b.className = `px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${batchFilter === f.id ? 'bg-teal-600 text-white border-teal-400' : 'bg-slate-800 text-slate-300 border-slate-700'}`;
-        b.textContent = f.name;
-        b.onclick = () => { batchFilter = f.id; buildBatchFilterButtons(); applyBatchFilterAll(); };
-        wrap.appendChild(b);
-      });
+      wrap.innerHTML = FILTERS.map(f => `<button onclick="batchFilter='${f.id}';buildBatchFilterButtons();applyBatchFilterAll();" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${batchFilter === f.id ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}">${f.name}</button>`).join('');
     }
 
     function applyFilterToDataUrl(url, filter) {
@@ -714,37 +736,20 @@
         const img = new Image();
         img.onload = () => {
           const c = document.createElement('canvas');
-          const maxDim = 1400;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
+          const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
           const ctx = c.getContext('2d');
           ctx.drawImage(img, 0, 0, c.width, c.height);
           const imgData = ctx.getImageData(0, 0, c.width, c.height);
           const d = imgData.data;
           for (let i = 0; i < d.length; i += 4) {
             let r = d[i], g = d[i+1], b = d[i+2];
-            if (filter === 'lighten') {
-              r = Math.min(255, r * 1.1 + 14);
-              g = Math.min(255, g * 1.1 + 14);
-              b = Math.min(255, b * 1.1 + 14);
-            } else if (filter === 'magic') {
-              r = Math.min(255, Math.max(0, (r - 128) * 1.35 + 145));
-              g = Math.min(255, Math.max(0, (g - 128) * 1.35 + 145));
-              b = Math.min(255, Math.max(0, (b - 128) * 1.35 + 145));
-            } else if (filter === 'grayscale') {
-              const v = 0.299 * r + 0.587 * g + 0.114 * b;
-              r = g = b = v;
-            } else if (filter === 'bw') {
-              const v = 0.299 * r + 0.587 * g + 0.114 * b;
-              const t = v > 140 ? 255 : 0;
-              r = g = b = t;
-            } else if (filter === 'contrast') {
-              r = Math.min(255, Math.max(0, (r - 128) * 1.6 + 128));
-              g = Math.min(255, Math.max(0, (g - 128) * 1.6 + 128));
-              b = Math.min(255, Math.max(0, (b - 128) * 1.6 + 128));
-            }
-            d[i] = r; d[i+1] = g; d[i+2] = b;
+            if (filter === 'lighten') { r = Math.min(255, r*1.1+14); g = Math.min(255, g*1.1+14); b = Math.min(255, b*1.1+14); }
+            else if (filter === 'magic') { r = Math.min(255, Math.max(0, (r-128)*1.35+145)); g = Math.min(255, Math.max(0, (g-128)*1.35+145)); b = Math.min(255, Math.max(0, (b-128)*1.35+145)); }
+            else if (filter === 'grayscale') { const v = 0.299*r+0.587*g+0.114*b; r=g=b=v; }
+            else if (filter === 'bw') { const v = 0.299*r+0.587*g+0.114*b; r=g=b=v>140?255:0; }
+            else if (filter === 'contrast') { r = Math.min(255, Math.max(0, (r-128)*1.6+128)); g = Math.min(255, Math.max(0, (g-128)*1.6+128)); b = Math.min(255, Math.max(0, (b-128)*1.6+128)); }
+            d[i]=r; d[i+1]=g; d[i+2]=b;
           }
           ctx.putImageData(imgData, 0, 0);
           resolve(c.toDataURL('image/jpeg', 0.86));
@@ -754,130 +759,83 @@
     }
 
     async function applyBatchFilterAll() {
-      const grid = document.getElementById('batch-grid');
       const title = document.getElementById('batch-title');
-      title.textContent = `جاري معالجة ${rawBatch.length} صورة...`;
+      title.textContent = `جاري المعالجة (${rawBatch.length})...`;
       processedBatch = await Promise.all(rawBatch.map(url => applyFilterToDataUrl(url, batchFilter)));
       title.textContent = `مراجعة الصور (${processedBatch.length})`;
-      grid.innerHTML = processedBatch.map((src, i) => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-          <img src="${src}" class="w-full h-48 object-contain bg-white" />
-          <div class="p-2 flex items-center justify-between text-xs text-slate-300">
-            <span>صفحة ${i + 1}</span>
-            <button onclick="removeBatchItem(${i})" class="text-rose-400 font-bold">حذف</button>
+      document.getElementById('batch-grid').innerHTML = processedBatch.map((src, i) => `
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <img src="${src}" class="w-full h-44 object-contain bg-slate-50" />
+          <div class="p-2 flex justify-between text-xs text-slate-600 font-bold">
+            <span>صفحة ${i+1}</span>
+            <button onclick="rawBatch.splice(${i},1);if(!rawBatch.length)cancelBatch();else applyBatchFilterAll();" class="text-rose-500">حذف</button>
           </div>
         </div>
       `).join('');
     }
 
-    function removeBatchItem(idx) {
-      rawBatch.splice(idx, 1);
-      processedBatch.splice(idx, 1);
-      if (!rawBatch.length) return cancelBatch();
-      applyBatchFilterAll();
-    }
-
     function saveBatchToDoc() {
       if (!processedBatch.length) return;
-      const count = processedBatch.length;
       if (targetDocIdForAdd) {
         const doc = docs.find(d => d.id === targetDocIdForAdd);
-        if (doc) {
-          doc.pages.push(...processedBatch);
-          currentDocId = doc.id;
-          showToast(`تمت إضافة ${count} صفحة إلى "${doc.title}"`);
-        }
+        if (doc) { doc.pages.push(...processedBatch); currentDocId = doc.id; showToast(`تمت إضافة ${processedBatch.length} صفحة إلى "${doc.title}"`); }
       } else {
         const id = 'doc_' + Date.now();
-        const dateStr = new Date().toLocaleDateString('ar-EG');
-        docs.unshift({ id, title: `مستند ${docs.length + 1}`, date: dateStr, pages: [...processedBatch] });
+        const prefix = cameraMode === 'id' ? 'ID Card ' : 'Gadscanner ';
+        docs.unshift({ id, title: prefix + new Date().toLocaleDateString('en-GB'), date: new Date().toLocaleDateString('ar-EG'), pages: [...processedBatch] });
         currentDocId = id;
-        showToast(`تم حفظ المستند (${count} صفحة)`);
+        showToast(`تم حفظ المستند (${processedBatch.length} صفحة)`);
       }
-      targetDocIdForAdd = null;
-      rawBatch = [];
-      processedBatch = [];
+      targetDocIdForAdd = null; rawBatch = []; processedBatch = [];
       saveDocs();
       openDocument(currentDocId);
     }
 
-    // ---- LONG-PRESS MULTI-SELECT ----
+    // ---- DOCUMENT VIEWER + LONG-PRESS SELECT + REORDER ----
+    function closeDocument() { exitSelectMode(); currentDocId = null; targetDocIdForAdd = null; showView('home'); }
+
     function updateSelectUI() {
-      const normalHeader = document.getElementById('doc-normal-header');
-      const selectHeader = document.getElementById('doc-select-header');
-      const countEl = document.getElementById('select-count');
-      const selectAllBtn = document.getElementById('btn-select-all');
-      const doc = docs.find(d => d.id === currentDocId);
+      document.getElementById('doc-normal-header').classList.toggle('hidden', selectMode);
+      document.getElementById('doc-select-header').classList.toggle('hidden', !selectMode);
       if (selectMode) {
-        normalHeader.classList.add('hidden');
-        selectHeader.classList.remove('hidden');
-        countEl.textContent = `تم تحديد ${selectedIndices.size}`;
-        selectAllBtn.textContent = (doc && selectedIndices.size === doc.pages.length) ? 'إلغاء الكل' : 'الكل';
-      } else {
-        selectHeader.classList.add('hidden');
-        normalHeader.classList.remove('hidden');
+        document.getElementById('select-count').textContent = `تم تحديد ${selectedIndices.size}`;
+        const doc = docs.find(d => d.id === currentDocId);
+        document.getElementById('btn-select-all').textContent = (doc && selectedIndices.size === doc.pages.length) ? 'إلغاء الكل' : 'الكل';
       }
     }
 
-    function exitSelectMode() {
-      selectMode = false;
-      selectedIndices.clear();
-      updateSelectUI();
-      if (currentDocId) renderDocPages();
-    }
-
+    function exitSelectMode() { selectMode = false; selectedIndices.clear(); updateSelectUI(); if (currentDocId) renderDocPages(); }
     function togglePageSelection(idx) {
-      if (selectedIndices.has(idx)) selectedIndices.delete(idx);
-      else selectedIndices.add(idx);
-      if (selectedIndices.size === 0) selectMode = false;
-      updateSelectUI();
-      renderDocPages();
+      if (selectedIndices.has(idx)) selectedIndices.delete(idx); else selectedIndices.add(idx);
+      if (!selectedIndices.size) selectMode = false;
+      updateSelectUI(); renderDocPages();
     }
-
     function toggleSelectAllPages() {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc) return;
-      if (selectedIndices.size === doc.pages.length) {
-        selectedIndices.clear();
-        selectMode = false;
-      } else {
-        selectedIndices = new Set(doc.pages.map((_, i) => i));
-      }
-      updateSelectUI();
-      renderDocPages();
+      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
+      if (selectedIndices.size === doc.pages.length) { selectedIndices.clear(); selectMode = false; }
+      else selectedIndices = new Set(doc.pages.map((_, i) => i));
+      updateSelectUI(); renderDocPages();
     }
-
     function deleteSelectedPages() {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc || !selectedIndices.size) return;
-      if (!confirm(`هل تريد حذف ${selectedIndices.size} صورة محددة؟`)) return;
+      const doc = docs.find(d => d.id === currentDocId); if (!doc || !selectedIndices.size) return;
+      if (!confirm(`حذف ${selectedIndices.size} صفحة محددة؟`)) return;
       doc.pages = doc.pages.filter((_, i) => !selectedIndices.has(i));
       exitSelectMode();
-      if (!doc.pages.length) {
-        docs = docs.filter(d => d.id !== currentDocId);
-        saveDocs();
-        return closeDocument();
-      }
-      saveDocs();
-      renderDocPages();
-      showToast('تم حذف الصور المحددة');
+      if (!doc.pages.length) { docs = docs.filter(d => d.id !== currentDocId); saveDocs(); return closeDocument(); }
+      saveDocs(); renderDocPages();
+    }
+    function exportSelectedPDF() {
+      const doc = docs.find(d => d.id === currentDocId); if (!doc || !selectedIndices.size) return;
+      generatePdfFromPages(doc.pages.filter((_, i) => selectedIndices.has(i)), doc.title + '_محدد.pdf', 0.85);
+      exitSelectMode();
     }
 
-    function exportSelectedPDF() {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc || !selectedIndices.size) return;
-      const pages = doc.pages.filter((_, i) => selectedIndices.has(i));
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      for (let i = 0; i < pages.length; i++) {
-        if (i > 0) pdf.addPage();
-        pdf.addImage(pages[i], 'JPEG', 5, 5, pageW - 10, pageH - 10, undefined, 'FAST');
-      }
-      pdf.save(`${doc.title}_محدد.pdf`);
-      showToast(`تم تصدير ${pages.length} صفحة PDF`);
-      exitSelectMode();
+    function movePage(idx, dir) {
+      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
+      const target = idx + dir;
+      if (target < 0 || target >= doc.pages.length) return;
+      const tmp = doc.pages[idx]; doc.pages[idx] = doc.pages[target]; doc.pages[target] = tmp;
+      saveDocs(); renderDocPages();
     }
 
     function attachLongPress(card, idx) {
@@ -886,12 +844,9 @@
         longPressTriggered = false;
         clearTimeout(longPressTimer);
         longPressTimer = setTimeout(() => {
-          longPressTriggered = true;
-          selectMode = true;
-          selectedIndices.add(idx);
+          longPressTriggered = true; selectMode = true; selectedIndices.add(idx);
           if (navigator.vibrate) navigator.vibrate(40);
-          updateSelectUI();
-          renderDocPages();
+          updateSelectUI(); renderDocPages();
         }, 450);
       };
       const cancel = () => clearTimeout(longPressTimer);
@@ -908,30 +863,23 @@
     }
 
     function renderDocPages() {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc) return;
+      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
       const wrap = document.getElementById('doc-pages');
       wrap.innerHTML = '';
       doc.pages.forEach((src, i) => {
-        const isSelected = selectedIndices.has(i);
+        const isSel = selectedIndices.has(i);
         const card = document.createElement('div');
-        card.className = `page-card relative bg-slate-900 rounded-xl overflow-hidden flex flex-col border-2 transition cursor-pointer ${
-          isSelected ? 'border-teal-400 ring-2 ring-teal-500/40 scale-[0.98]' : 'border-slate-800'
-        }`;
+        card.className = `page-card relative bg-white rounded-xl overflow-hidden shadow-sm border-2 transition cursor-pointer ${isSel ? 'border-teal-500 ring-2 ring-teal-500/30' : 'border-slate-200'}`;
         card.innerHTML = `
-          ${selectMode ? `
-            <div class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full flex items-center justify-center border-2 ${
-              isSelected ? 'bg-teal-500 border-teal-300 text-white' : 'bg-black/60 border-white/70'
-            }">
-              ${isSelected ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
-            </div>
-          ` : ''}
-          <img src="${src}" class="w-full h-48 object-contain bg-white pointer-events-none" />
-          <div class="p-2 flex items-center justify-between text-xs text-slate-300">
-            <span>صفحة ${i + 1}</span>
-            <div class="flex gap-2">
-              <a href="${src}" download="${doc.title}_${i+1}.jpg" class="text-teal-400 font-bold">JPG</a>
-              <button onclick="deletePage(${i})" class="text-rose-400 font-bold">حذف</button>
+          ${selectMode ? `<div class="absolute top-2 right-2 z-10 w-6 h-6 rounded-full flex items-center justify-center border-2 ${isSel ? 'bg-teal-600 border-teal-300 text-white' : 'bg-white/80 border-slate-400'}">${isSel ? '✓' : ''}</div>` : ''}
+          <img src="${src}" class="w-full h-44 object-contain bg-slate-50 pointer-events-none" />
+          <div class="p-2 flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>ص ${i + 1}</span>
+            <div class="flex items-center gap-1.5">
+              ${i > 0 ? `<button onclick="movePage(${i}, -1)" class="px-1 text-slate-500">→</button>` : ''}
+              ${i < doc.pages.length - 1 ? `<button onclick="movePage(${i}, 1)" class="px-1 text-slate-500">←</button>` : ''}
+              <a href="${src}" download="${doc.title}_${i+1}.jpg" class="text-teal-600">JPG</a>
+              <button onclick="deletePage(${i})" class="text-rose-500">حذف</button>
             </div>
           </div>
         `;
@@ -941,15 +889,10 @@
     }
 
     function openDocument(id) {
-      currentDocId = id;
-      selectMode = false;
-      selectedIndices.clear();
-      const doc = docs.find(d => d.id === id);
-      if (!doc) return showView('home');
+      currentDocId = id; selectMode = false; selectedIndices.clear();
+      const doc = docs.find(d => d.id === id); if (!doc) return showView('home');
       document.getElementById('doc-title-input').value = doc.title;
-      updateSelectUI();
-      renderDocPages();
-      showView('doc');
+      updateSelectUI(); renderDocPages(); showView('doc');
     }
 
     function renameCurrentDoc(title) {
@@ -958,33 +901,98 @@
     }
 
     function deletePage(idx) {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc) return;
+      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
       doc.pages.splice(idx, 1);
-      if (!doc.pages.length) {
-        docs = docs.filter(d => d.id !== currentDocId);
-        saveDocs();
-        return closeDocument();
-      }
-      saveDocs();
-      renderDocPages();
+      if (!doc.pages.length) { docs = docs.filter(d => d.id !== currentDocId); saveDocs(); return closeDocument(); }
+      saveDocs(); renderDocPages();
     }
 
-    async function exportCurrentDocPDF() {
-      const doc = docs.find(d => d.id === currentDocId);
-      if (!doc || !doc.pages.length) return;
+    // ---- SIGN, WATERMARK, COMPRESS PDF, PRINT ----
+    const signCanvas = document.getElementById('sign-canvas');
+    const sCtx = signCanvas.getContext('2d');
+    let signing = false;
+    signCanvas.addEventListener('pointerdown', e => { signing = true; const r = signCanvas.getBoundingClientRect(); sCtx.beginPath(); sCtx.moveTo((e.clientX-r.left)*(signCanvas.width/r.width), (e.clientY-r.top)*(signCanvas.height/r.height)); });
+    signCanvas.addEventListener('pointermove', e => { if (!signing) return; const r = signCanvas.getBoundingClientRect(); sCtx.lineWidth = 3; sCtx.lineCap = 'round'; sCtx.strokeStyle = '#0f172a'; sCtx.lineTo((e.clientX-r.left)*(signCanvas.width/r.width), (e.clientY-r.top)*(signCanvas.height/r.height)); sCtx.stroke(); });
+    window.addEventListener('pointerup', () => signing = false);
+
+    function openSignModal() { clearSignCanvas(); document.getElementById('modal-sign').classList.remove('hidden'); }
+    function closeSignModal() { document.getElementById('modal-sign').classList.add('hidden'); }
+    function clearSignCanvas() { sCtx.clearRect(0, 0, signCanvas.width, signCanvas.height); }
+
+    function applySignature() {
+      const doc = docs.find(d => d.id === currentDocId); if (!doc || !doc.pages.length) return;
+      const lastIdx = doc.pages.length - 1;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+        const sw = Math.round(img.width * 0.35), sh = Math.round(sw * (signCanvas.height / signCanvas.width));
+        ctx.drawImage(signCanvas, img.width - sw - 40, img.height - sh - 40, sw, sh);
+        doc.pages[lastIdx] = c.toDataURL('image/jpeg', 0.88);
+        saveDocs(); renderDocPages(); closeSignModal(); showToast('تمت إضافة التوقيع');
+      };
+      img.src = doc.pages[lastIdx];
+    }
+
+    function applyWatermarkPrompt() {
+      const doc = docs.find(d => d.id === currentDocId); if (!doc || !doc.pages.length) return;
+      const text = prompt('اكتب نص العلامة المائية:', 'صورة طبق الأصل');
+      if (!text) return;
+      Promise.all(doc.pages.map(url => new Promise(res => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+          ctx.save(); ctx.translate(c.width/2, c.height/2); ctx.rotate(-Math.PI/6);
+          ctx.font = `bold ${Math.round(c.width/12)}px Cairo, sans-serif`;
+          ctx.fillStyle = 'rgba(13, 148, 136, 0.22)'; ctx.textAlign = 'center';
+          ctx.fillText(text, 0, 0); ctx.restore();
+          res(c.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = url;
+      }))).then(updated => { doc.pages = updated; saveDocs(); renderDocPages(); showToast('تمت إضافة العلامة المائية'); });
+    }
+
+    function generatePdfFromPages(pages, filename, quality) {
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      for (let i = 0; i < doc.pages.length; i++) {
-        if (i > 0) pdf.addPage();
-        pdf.addImage(doc.pages[i], 'JPEG', 5, 5, pageW - 10, pageH - 10, undefined, 'FAST');
-      }
-      pdf.save(`${doc.title}.pdf`);
+      const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+      const loadAndAdd = (i) => new Promise(res => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const scale = quality < 0.6 ? 0.6 : 1;
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const data = c.toDataURL('image/jpeg', quality);
+          if (i > 0) pdf.addPage();
+          pdf.addImage(data, 'JPEG', 5, 5, pageW - 10, pageH - 10, undefined, 'FAST');
+          res();
+        };
+        img.src = pages[i];
+      });
+      Promise.all(pages.map((_, i) => loadAndAdd(i))).then(() => {
+        pdf.save(filename);
+        showToast(quality < 0.6 ? 'تم تحميل PDF مضغوط' : 'تم تحميل PDF');
+      });
     }
 
-    renderHome();
+    function exportCurrentDocPDF(quality = 0.85) {
+      const doc = docs.find(d => d.id === currentDocId);
+      if (!doc || !doc.pages.length) return;
+      generatePdfFromPages(doc.pages, `${doc.title}.pdf`, quality);
+    }
+
+    function printCurrentDoc() {
+      const doc = docs.find(d => d.id === currentDocId); if (!doc) return;
+      const area = document.getElementById('print-area');
+      area.innerHTML = doc.pages.map(src => `<img src="${src}" style="width:100%;page-break-after:always;" />`).join('');
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
+    }
+
+    renderLists();
   </script>
 </body>
 </html>
